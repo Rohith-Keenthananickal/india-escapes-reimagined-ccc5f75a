@@ -112,7 +112,7 @@ jobs:
           PORT="${SERVER_PORT:-22}"
           ssh -p "${PORT}" "${SERVER_USER}@${SERVER_HOST}" bash -s <<'REMOTE'
           set -euo pipefail
-          TARGET="/etc/nginx/sites-available/heavenconnect.in"
+          TARGET="/etc/nginx/sites-available/triphavenco.com"
           NEW_ROOT="/home/rohith/TripHavenco/ui/web/current"
           test -f "${NEW_ROOT}/index.html"
           if grep -q "root ${NEW_ROOT};" "${TARGET}"; then
@@ -138,10 +138,10 @@ jobs:
       - name: Verify live site
         run: |
           set -euo pipefail
-          BODY="$(curl -fsS https://heavenconnect.in/)"
+          BODY="$(curl -fsS https://triphavenco.com/)"
           echo "$BODY" | grep -qi "TriphavenCo"
           ASSET_PATH="$(printf '%s' "$BODY" | grep -oE '/assets/[^"]+\.js' | head -n 1)"
           if [ -n "${ASSET_PATH}" ]; then
-            curl -fsSI "https://heavenconnect.in${ASSET_PATH}" | head -n 5
+            curl -fsSI "https://triphavenco.com${ASSET_PATH}" | head -n 5
           fi
           echo "Live site verification passed."
