@@ -3,6 +3,7 @@ import Navbar from '@/components/Navbar';
 import { gsap, useGSAP, Flip, useSmoothScroll, scrollToSection } from '../lib/motion';
 import { useExperienceCatalog } from '../hooks/useExperienceCatalog';
 import type { NormalizedExperience } from '../types/experiences.types';
+import type { CategoryMenuNode } from '../data/experienceContent';
 import { ExperienceHero } from '../components/ExperienceHero';
 import { DiscoverSection } from '../components/DiscoverSection';
 import { CategorySection } from '../components/CategorySection';
@@ -26,6 +27,7 @@ export const ExperiencesPage = () => {
   const [sortBy, setSortBy] = useState<SortKey>('popularity');
   const [likedIds, setLikedIds] = useState<number[]>([]);
   const [selected, setSelected] = useState<NormalizedExperience | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const { experiences, isLoading, isError, refetch } = useExperienceCatalog(50);
 
@@ -63,6 +65,19 @@ export const ExperiencesPage = () => {
     [changeCategory]
   );
 
+  const handleCategoryNode = useCallback(
+    (node: CategoryMenuNode) => {
+      changeCategory(node.categorySlug);
+      scrollToSection('explore');
+    },
+    [changeCategory]
+  );
+
+  const handleTopSearch = useCallback((term: string) => {
+    setSearchTerm(term);
+    scrollToSection('search');
+  }, []);
+
   const toggleLike = useCallback((id: number) => {
     setLikedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }, []);
@@ -85,7 +100,7 @@ export const ExperiencesPage = () => {
       <div className="page-progress fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-exp-teal to-exp-sun" />
 
       <main>
-        <ExperienceHero />
+        <ExperienceHero onSelectCategoryNode={handleCategoryNode} onSearch={handleTopSearch} />
         <DiscoverSection />
         <CategorySection counts={counts} onSelect={exploreCategory} />
         <SignatureJourneys onExploreCategory={exploreCategory} />
@@ -105,7 +120,13 @@ export const ExperiencesPage = () => {
           isError={isError}
           onRetry={() => refetch()}
         />
-        <SearchSection experiences={experiences} likedIds={likedIds} onToggleLike={toggleLike} onOpen={setSelected} />
+        <SearchSection
+          experiences={experiences}
+          likedIds={likedIds}
+          onToggleLike={toggleLike}
+          onOpen={setSelected}
+          externalQuery={searchTerm}
+        />
       </main>
 
       <ExperienceDetailSheet experience={selected} onOpenChange={(open) => !open && setSelected(null)} />

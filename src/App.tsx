@@ -11,6 +11,7 @@ import BookingFlow from "./pages/BookingFlow";
 import UserDashboard from "./pages/UserDashboard";
 import HostDashboard from "./pages/HostDashboard";
 import Experiences from "./pages/Experiences";
+import { HiddenGemsPage } from "./modules/experiences";
 import Services from "./pages/Services";
 import LocationDemo from "./pages/LocationDemo";
 import CartPage from "./pages/CartPage";
@@ -50,6 +51,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/experiences" element={<Experiences />} />
+            <Route path="/hidden-gems" element={<HiddenGemsPage />} />
             <Route path="/services" element={<Services />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignUpPage />} />

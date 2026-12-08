@@ -135,7 +135,7 @@ export const SignatureJourneys = ({ onExploreCategory }: SignatureJourneysProps)
         <ContourPattern className="hidden text-white/[0.05] lg:block" seed={11} rings={12} />
         <div className="journeys-head relative mx-auto flex w-[min(1320px,92%)] flex-col justify-between gap-6 pb-10 pt-24 md:flex-row md:items-end lg:pb-8 lg:pt-20">
           <div>
-            <BrandPill tone="teal" className="mb-5">Real family events · Family functions</BrandPill>
+            <BrandPill tone="teal" className="mb-5">Real family events · Life Celebration</BrandPill>
             <h2 className="font-heading text-[clamp(2.2rem,4.5vw,4rem)] font-extrabold leading-[1.05] tracking-[-0.03em]">
               Signature <span className="text-exp-sun">journeys</span>
             </h2>

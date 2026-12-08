@@ -1,9 +1,15 @@
-import { useRef } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ChevronDown, Compass } from 'lucide-react';
+import { ArrowDown, ChevronDown, Compass, Search, X } from 'lucide-react';
 import { gsap, useGSAP, SplitText, MQ, scrollToSection } from '../lib/motion';
 import { BrandPill } from './brand';
-import { HERO_PHRASES, HYPER_LOCAL_TARGET, EXPERIENCE_CATEGORIES } from '../data/experienceContent';
+import {
+  HERO_PHRASES,
+  HYPER_LOCAL_TARGET,
+  EXPERIENCE_CATEGORIES,
+  type CategoryMenuNode,
+} from '../data/experienceContent';
+import { CategoryMegaMenu } from './CategoryMegaMenu';
 
 const SLIDES = [
   { src: '/experiences/hero-kathakali-stage.jpg', caption: 'Kathakali & Mohiniyattam · Kochi' },
@@ -31,15 +37,20 @@ interface ExploreLink {
 
 const EXPLORE_LINKS: ExploreLink[] = [
   { eyebrow: 'Regional zones', label: 'Location', section: 'explore' },
-  { eyebrow: 'Hidden gems', label: 'Sceneries', section: 'discover' },
-  { eyebrow: 'Events', label: 'Family functions', section: 'journeys' },
-  { eyebrow: 'Experiences', label: 'Category', section: 'categories' },
+  { eyebrow: 'Hidden gems', label: 'Nature Escapes', href: '/hidden-gems' },
+  { eyebrow: 'Events', label: 'Life Celebration', section: 'journeys' },
   { eyebrow: 'Where to rest', label: 'Stays', href: '/properties' },
 ];
 
-export const ExperienceHero = () => {
+interface ExperienceHeroProps {
+  onSelectCategoryNode?: (node: CategoryMenuNode) => void;
+  onSearch?: (term: string) => void;
+}
+
+export const ExperienceHero = ({ onSelectCategoryNode, onSearch }: ExperienceHeroProps) => {
   const root = useRef<HTMLElement>(null);
   const navigate = useNavigate();
+  const [topSearch, setTopSearch] = useState('');
 
   useGSAP(
     (context, contextSafe) => {
@@ -167,6 +178,24 @@ export const ExperienceHero = () => {
     else if (link.section) scrollToSection(link.section);
   };
 
+  const handleCategorySelect = (node: CategoryMenuNode) => {
+    if (onSelectCategoryNode) {
+      onSelectCategoryNode(node);
+    } else {
+      scrollToSection('explore');
+    }
+  };
+
+  const handleTopSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const term = topSearch.trim();
+    if (onSearch) {
+      onSearch(term);
+    } else {
+      scrollToSection('search');
+    }
+  };
+
   return (
     <section
       ref={root}
@@ -199,23 +228,82 @@ export const ExperienceHero = () => {
       {/* Explore bar (top row in the design) */}
       <nav
         aria-label="Explore experiences by"
-        className="relative z-10 mx-auto mt-6 hidden w-[min(1100px,92%)] grid-cols-5 rounded-2xl border border-white/15 bg-white/[0.06] px-2 py-2 backdrop-blur-md md:grid"
+        className="relative z-20 mx-auto mt-6 flex w-[min(1260px,94%)] flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] px-2 py-2 backdrop-blur-md lg:flex-nowrap"
       >
-        {EXPLORE_LINKS.map((link) => (
+        <div className="grid flex-1 grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5">
+          {EXPLORE_LINKS.slice(0, 3).map((link) => (
+            <button
+              key={link.label}
+              type="button"
+              onClick={() => go(link)}
+              className="hero-explore-item group rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none md:px-4"
+            >
+              <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-white/55">
+                {link.eyebrow}
+              </span>
+              <span className="mt-0.5 flex items-center gap-1 font-heading text-sm font-semibold text-white md:text-base">
+                <span className="truncate">{link.label}</span>
+                {!link.href && (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-exp-sun transition-transform duration-300 group-hover:translate-y-0.5" />
+                )}
+              </span>
+            </button>
+          ))}
+
+          <CategoryMegaMenu onSelect={handleCategorySelect} />
+
+          {EXPLORE_LINKS.slice(3).map((link) => (
+            <button
+              key={link.label}
+              type="button"
+              onClick={() => go(link)}
+              className="hero-explore-item group rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none md:px-4"
+            >
+              <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-white/55">
+                {link.eyebrow}
+              </span>
+              <span className="mt-0.5 flex items-center gap-1 font-heading text-sm font-semibold text-white md:text-base">
+                <span className="truncate">{link.label}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Top bar Search */}
+        <form
+          onSubmit={handleTopSearchSubmit}
+          role="search"
+          aria-label="Search experiences"
+          className="hero-explore-item flex w-full items-center gap-2 rounded-xl border border-white/20 bg-white/95 px-3 py-1.5 text-exp-ink shadow-sm lg:w-56 xl:w-64"
+        >
+          <input
+            type="search"
+            value={topSearch}
+            onChange={(e) => setTopSearch(e.target.value)}
+            placeholder="Search"
+            aria-label="Search experiences"
+            data-testid="topbar-search-input"
+            className="w-full bg-transparent text-sm font-medium text-exp-ink placeholder:text-exp-ink/50 focus:outline-none"
+          />
+          {topSearch && (
+            <button
+              type="button"
+              onClick={() => setTopSearch('')}
+              aria-label="Clear search"
+              className="rounded-full p-0.5 text-exp-ink/50 transition-colors hover:bg-black/5 hover:text-exp-ink"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button
-            key={link.label}
-            onClick={() => go(link)}
-            className="hero-explore-item group rounded-xl px-4 py-2 text-left transition-colors hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
+            type="submit"
+            aria-label="Submit search"
+            data-testid="topbar-search-submit"
+            className="rounded-lg p-1 text-exp-ink transition-colors hover:bg-exp-teal/15 hover:text-exp-deep"
           >
-            <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-white/55">{link.eyebrow}</span>
-            <span className="mt-0.5 flex items-center gap-1 font-heading text-base font-semibold text-white">
-              {link.label}
-              {!link.href && (
-                <ChevronDown className="h-4 w-4 text-exp-sun transition-transform duration-300 group-hover:translate-y-0.5" />
-              )}
-            </span>
+            <Search className="h-4 w-4" />
           </button>
-        ))}
+        </form>
       </nav>
 
       {/* Copy */}

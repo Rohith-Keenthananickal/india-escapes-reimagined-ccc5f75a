@@ -141,7 +141,7 @@ export const DiscoverSection = () => {
         {/* Copy */}
         <div className="discover-copy">
           <div className="discover-eyebrow mb-5">
-            <BrandPill tone="teal">Hidden gems · Sceneries</BrandPill>
+            <BrandPill tone="teal">Hidden gems · Nature Escapes</BrandPill>
           </div>
           <h2
             className="discover-title font-heading text-[clamp(2.6rem,5.5vw,4.8rem)] font-extrabold leading-[1] tracking-[-0.03em]"

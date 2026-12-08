@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { gsap, useGSAP, SplitText, MQ } from '../lib/motion';
@@ -13,15 +13,28 @@ interface SearchSectionProps {
   likedIds: number[];
   onToggleLike: (id: number) => void;
   onOpen: (experience: NormalizedExperience) => void;
+  externalQuery?: string;
 }
 
 const MAX_RESULTS = 8;
 
-export const SearchSection = ({ experiences, likedIds, onToggleLike, onOpen }: SearchSectionProps) => {
+export const SearchSection = ({
+  experiences,
+  likedIds,
+  onToggleLike,
+  onOpen,
+  externalQuery,
+}: SearchSectionProps) => {
   const root = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const term = query.trim();
+
+  useEffect(() => {
+    if (typeof externalQuery === 'string' && externalQuery.trim()) {
+      setQuery(externalQuery);
+    }
+  }, [externalQuery]);
 
   const results = useMemo(() => (term ? searchExperiences(experiences, term) : []), [experiences, term]);
 
