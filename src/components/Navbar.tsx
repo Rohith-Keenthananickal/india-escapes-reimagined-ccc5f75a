@@ -118,7 +118,7 @@ const Navbar = ({ sticky = true }: NavbarProps) => {
               className="h-8 min-[360px]:h-9 w-auto object-contain md:hidden"
             />
             <img
-              src="/Logo_color.svg"
+              src="/Logo_color.webp"
               alt="TripHavenCo"
               className="hidden md:block h-9 w-auto object-contain"
             />

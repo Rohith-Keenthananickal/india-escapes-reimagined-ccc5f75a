@@ -174,7 +174,7 @@ export const LoginPage: React.FC = () => {
         <div className="relative z-10 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md shadow-sm hover:bg-white transition-all">
             <img
-              src="/Logo_color.svg"
+              src="/Logo_color.webp"
               alt="TriphavenCo"
               className="h-8 w-auto object-contain"
             />
@@ -254,7 +254,7 @@ export const LoginPage: React.FC = () => {
         {/* Mobile Top Header */}
         <div className="flex lg:hidden items-center justify-between mb-8">
           <Link to="/" className="inline-flex items-center space-x-2">
-            <img src="/Logo_color.svg" alt="TriphavenCo" className="h-8 w-auto object-contain" />
+            <img src="/Logo_color.webp" alt="TriphavenCo" className="h-8 w-auto object-contain" />
           </Link>
           <Link
             to="/signup"
@@ -270,7 +270,7 @@ export const LoginPage: React.FC = () => {
           <div className="mb-6">
             <div className="hidden lg:flex items-center justify-between mb-4">
               <Link to="/" className="inline-flex items-center space-x-2">
-                <img src="/Logo_color.svg" alt="TriphavenCo" className="h-8 w-auto object-contain" />
+                <img src="/Logo_color.webp" alt="TriphavenCo" className="h-8 w-auto object-contain" />
               </Link>
               <div className="text-xs text-gray-500">
                 New traveler?{' '}

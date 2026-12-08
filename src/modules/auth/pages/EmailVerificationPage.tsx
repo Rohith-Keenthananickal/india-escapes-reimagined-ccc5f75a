@@ -90,7 +90,7 @@ export const EmailVerificationPage: React.FC = () => {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center space-x-2">
             <img
-              src="/Logo_color.svg"
+              src="/Logo_color.webp"
               alt="TriphavenCo Logo"
               className="h-9 w-auto"
             />

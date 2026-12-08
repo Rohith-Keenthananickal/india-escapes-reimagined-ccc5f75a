@@ -8,10 +8,17 @@ import { Sparkles, MapPin, Star } from 'lucide-react';
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const HERO_IMAGES = [
-  'https://www.keralatourism.holiday/blog/wp-content/uploads/2024/11/Untitled-3.jpg',
-  'https://t3.ftcdn.net/jpg/08/66/94/00/360_F_866940051_zYRBRlqHLSSWMM3Su2Mr0AiLDja8cQwM.jpg',
-  'https://cdn.guidetour.in/wp-content/uploads/2018/01/Kovalam-Tourist-Places.jpg.webp',
-  'https://www.tusktravel.com/blog/wp-content/uploads/2022/03/Kerala-kumarakom-Place.jpg',
+  '/images/LandingPage/1.png',
+  '/images/LandingPage/2.png',
+  '/images/LandingPage/3.png',
+  '/images/LandingPage/4.png',
+  '/images/LandingPage/5.png',
+  '/images/LandingPage/6.png',
+  '/images/LandingPage/7.png',
+  '/images/LandingPage/8.png',
+  // 'https://t3.ftcdn.net/jpg/08/66/94/00/360_F_866940051_zYRBRlqHLSSWMM3Su2Mr0AiLDja8cQwM.jpg',
+  // 'https://cdn.guidetour.in/wp-content/uploads/2018/01/Kovalam-Tourist-Places.jpg.webp',
+  // 'https://www.tusktravel.com/blog/wp-content/uploads/2022/03/Kerala-kumarakom-Place.jpg',
 ];
 
 const POPULAR_DESTINATIONS = [
@@ -180,7 +187,7 @@ export const HeroSection = () => {
           </div>
         </div>
 
-        <div
+        {/* <div
           ref={floatingCard1Ref}
           onClick={() => navigate('/properties?destination=Alleppey')}
           className="hidden md:flex absolute top-36 right-8 lg:right-16 z-20 items-center gap-3 p-3.5 bg-white/90 backdrop-blur-md rounded-2xl border border-white/30 shadow-2xl max-w-xs text-left cursor-pointer hover:scale-105 transition-transform"
@@ -199,7 +206,7 @@ export const HeroSection = () => {
             </div>
             <p className="text-gray-500 text-[11px] truncate">Explore local family stays</p>
           </div>
-        </div>
+        </div> */}
 
         <div className="absolute bottom-6 left-0 right-0 z-20 flex items-center justify-center gap-2">
           {HERO_IMAGES.map((_, idx) => (

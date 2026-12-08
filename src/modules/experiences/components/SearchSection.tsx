@@ -122,7 +122,7 @@ export const SearchSection = ({ experiences, likedIds, onToggleLike, onOpen }: S
             </span>
           </h2>
           <div className="search-logo hidden rounded-2xl bg-exp-mist px-5 py-3 md:block">
-            <img src="/Logo_color.svg" alt="TripHavenco" className="h-9 w-auto" />
+            <img src="/Logo_color.webp" alt="TripHavenco" className="h-9 w-auto" />
           </div>
         </div>
 

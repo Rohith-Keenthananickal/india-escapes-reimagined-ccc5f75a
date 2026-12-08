@@ -71,7 +71,7 @@ export const ForgotPasswordPage: React.FC = () => {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center justify-center">
             <img
-              src="/Logo_color.svg"
+              src="/Logo_color.webp"
               alt="TriphavenCo"
               className="h-10 w-auto object-contain"
             />
