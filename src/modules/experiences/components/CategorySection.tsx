@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { gsap, useGSAP, ScrollTrigger, MQ } from '../lib/motion';
 import { EXPERIENCE_CATEGORIES, onAccent } from '../data/experienceContent';
@@ -102,10 +103,18 @@ export const CategorySection = ({ counts, onSelect }: CategorySectionProps) => {
               Choose your <span className="text-exp-sun">category</span>
             </h2>
           </div>
-          <p className="max-w-sm text-white/75">
-            Ten centrally curated worlds, each tagged and checked by our area coordinators. Pick one to see what local hosts
-            are offering.
-          </p>
+          <div className="max-w-sm space-y-2">
+            <p className="text-white/75">
+              Fifteen centrally curated worlds, each tagged and checked by our area coordinators. Pick one to see what local hosts
+              are offering.
+            </p>
+            <Link
+              to="/contact?subject=Experience+Provider+Application"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-exp-sun underline-offset-4 hover:underline"
+            >
+              Have a unique skill or tradition? Become an Experience Provider →
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" style={{ perspective: 1200 }}>

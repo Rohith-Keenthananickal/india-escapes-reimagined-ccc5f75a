@@ -24,6 +24,7 @@ export const ExperiencesPage = () => {
   const flipState = useRef<Flip.FlipState | null>(null);
 
   const [category, setCategory] = useState('all');
+  const [subFilter, setSubFilter] = useState<{ label: string; searchTerm?: string } | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('popularity');
   const [likedIds, setLikedIds] = useState<number[]>([]);
   const [selected, setSelected] = useState<NormalizedExperience | null>(null);
@@ -50,6 +51,7 @@ export const ExperiencesPage = () => {
   const changeCategory = useCallback((slug: string) => {
     captureFlip();
     setCategory(slug);
+    setSubFilter(null);
   }, []);
 
   const changeSort = useCallback((sort: SortKey) => {
@@ -67,11 +69,18 @@ export const ExperiencesPage = () => {
 
   const handleCategoryNode = useCallback(
     (node: CategoryMenuNode) => {
-      changeCategory(node.categorySlug);
+      captureFlip();
+      setCategory(node.categorySlug);
+      setSubFilter(node.level > 1 ? { label: node.label, searchTerm: node.searchTerm } : null);
       scrollToSection('explore');
     },
-    [changeCategory]
+    []
   );
+
+  const clearSubFilter = useCallback(() => {
+    captureFlip();
+    setSubFilter(null);
+  }, []);
 
   const handleTopSearch = useCallback((term: string) => {
     setSearchTerm(term);
@@ -109,6 +118,8 @@ export const ExperiencesPage = () => {
           experiences={experiences}
           counts={counts}
           category={category}
+          subFilter={subFilter}
+          onClearSubFilter={clearSubFilter}
           sortBy={sortBy}
           onCategoryChange={changeCategory}
           onSortChange={changeSort}

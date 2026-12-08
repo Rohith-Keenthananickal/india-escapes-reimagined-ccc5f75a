@@ -197,14 +197,15 @@ export const CategoryMegaMenu = ({ onSelect, className }: CategoryMegaMenuProps)
         }
         className="mt-2.5 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-black/10 bg-white text-exp-ink shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] backdrop-blur-md"
       >
-        <div className="flex max-h-[min(70vh,460px)] flex-col divide-y divide-black/10 overflow-y-auto md:flex-row md:divide-x md:divide-y-0">
+        <div className="flex max-h-[min(72vh,460px)] flex-col divide-y divide-black/10 overflow-y-auto md:h-[440px] md:flex-row md:divide-x md:divide-y-0 md:overflow-hidden">
           {/* Column 1: Primary Categories */}
           <div
             ref={col1Ref}
             role="menu"
             aria-label="Experience categories"
             onKeyDown={(e) => handleColumnKeyDown(e, 1)}
-            className="min-w-[215px] overflow-y-auto bg-white p-2"
+            style={{ scrollbarGutter: 'stable' }}
+            className="shrink-0 overflow-y-auto bg-white p-2 md:h-full md:w-[260px]"
           >
             {CATEGORY_MENU_TREE.map((cat) => {
               const isSelected = activeL1?.id === cat.id;
@@ -221,7 +222,7 @@ export const CategoryMegaMenu = ({ onSelect, className }: CategoryMegaMenuProps)
                   className={cn(
                     'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] font-medium transition-colors',
                     isSelected
-                      ? 'bg-exp-teal/15 text-exp-deep font-semibold'
+                      ? 'bg-exp-teal/15 text-exp-deep'
                       : 'text-exp-ink/85 hover:bg-black/5'
                   )}
                 >
@@ -235,68 +236,75 @@ export const CategoryMegaMenu = ({ onSelect, className }: CategoryMegaMenuProps)
           </div>
 
           {/* Column 2: Subcategories */}
-          {l2Items.length > 0 && (
-            <div
-              ref={col2Ref}
-              role="menu"
-              aria-label={`${activeL1.label} subcategories`}
-              onKeyDown={(e) => handleColumnKeyDown(e, 2)}
-              className="min-w-[220px] overflow-y-auto bg-neutral-50/70 p-2"
-            >
-              {l2Items.map((sub) => {
-                const isSelected = activeL2?.id === sub.id;
-                const hasChildren = Boolean(sub.children?.length);
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    role="menuitem"
-                    aria-haspopup={hasChildren ? 'menu' : undefined}
-                    aria-expanded={hasChildren ? isSelected : undefined}
-                    onMouseEnter={() => setActiveL2(sub)}
-                    onFocus={() => setActiveL2(sub)}
-                    onClick={() => handleChoose(sub)}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] transition-colors',
-                      isSelected && hasChildren
-                        ? 'bg-exp-teal/15 font-semibold text-exp-deep'
-                        : isSelected
-                          ? 'bg-black/5 font-medium text-exp-ink'
-                          : 'text-exp-ink/80 hover:bg-black/5'
-                    )}
-                  >
-                    <span className="truncate">{sub.label}</span>
-                    {hasChildren && (
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-exp-ink/45" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div
+            ref={col2Ref}
+            role="menu"
+            aria-label={`${activeL1.label} subcategories`}
+            onKeyDown={(e) => handleColumnKeyDown(e, 2)}
+            style={{ scrollbarGutter: 'stable' }}
+            className="shrink-0 overflow-y-auto bg-neutral-50/70 p-2 md:h-full md:w-[245px]"
+          >
+            {l2Items.map((sub) => {
+              const isSelected = activeL2?.id === sub.id;
+              const hasChildren = Boolean(sub.children?.length);
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  role="menuitem"
+                  aria-haspopup={hasChildren ? 'menu' : undefined}
+                  aria-expanded={hasChildren ? isSelected : undefined}
+                  onMouseEnter={() => setActiveL2(sub)}
+                  onFocus={() => setActiveL2(sub)}
+                  onClick={() => handleChoose(sub)}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] font-medium transition-colors',
+                    isSelected && hasChildren
+                      ? 'bg-exp-teal/15 text-exp-deep'
+                      : isSelected
+                        ? 'bg-black/5 text-exp-ink'
+                        : 'text-exp-ink/80 hover:bg-black/5'
+                  )}
+                >
+                  <span className="truncate">{sub.label}</span>
+                  {hasChildren && (
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-exp-ink/45" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Column 3: Specific Activities */}
-          {l3Items.length > 0 && (
-            <div
-              ref={col3Ref}
-              role="menu"
-              aria-label={`${activeL2?.label ?? 'Activity'} options`}
-              onKeyDown={(e) => handleColumnKeyDown(e, 3)}
-              className="min-w-[195px] overflow-y-auto bg-white p-2"
-            >
-              {l3Items.map((item) => (
+          {/* Column 3: Specific Activities (kept mounted on desktop to prevent width jumping) */}
+          <div
+            ref={col3Ref}
+            role="menu"
+            aria-label={`${activeL2?.label ?? 'Activity'} options`}
+            onKeyDown={(e) => handleColumnKeyDown(e, 3)}
+            style={{ scrollbarGutter: 'stable' }}
+            className={cn(
+              'shrink-0 overflow-y-auto bg-white p-2 md:h-full md:w-[235px]',
+              l3Items.length === 0 && 'hidden md:block'
+            )}
+          >
+            {l3Items.length > 0 ? (
+              l3Items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   role="menuitem"
                   onClick={() => handleChoose(item)}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[13px] text-exp-ink/80 transition-colors hover:bg-exp-teal/15 hover:font-medium hover:text-exp-deep"
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[13px] font-medium text-exp-ink/80 transition-colors hover:bg-exp-teal/15 hover:text-exp-deep"
                 >
                   <span className="truncate">{item.label}</span>
                 </button>
-              ))}
-            </div>
-          )}
+              ))
+            ) : (
+              <div className="flex h-full items-center justify-center px-4 text-center text-xs text-exp-ink/45">
+                Click {activeL2?.label ?? activeL1.label} to browse experiences
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

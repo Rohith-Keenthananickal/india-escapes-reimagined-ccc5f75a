@@ -1,4 +1,5 @@
 import type { ExperienceCategory, SignatureJourney } from '../types/experiences.types';
+export { MASTER_CATEGORY_MENU_TREE as CATEGORY_MENU_TREE, type CategoryMenuNode } from './experienceMasterCatalogue';
 
 /**
  * Static editorial content for the Experiences page (from Experience.page.pdf).
@@ -61,24 +62,34 @@ export const EXPERIENCE_CATEGORIES: ExperienceCategory[] = [
     keywords: ['spiritual', 'heritage', 'temple', 'pilgrim', 'ritual', 'church', 'mosque', 'vedic', 'astrology', 'vasthu', 'vastu'],
   },
   {
-    slug: 'food',
+    slug: 'food-trails',
     accent: '#2BB0BB',
-    name: 'Food & Cooking',
-    short: 'Food',
+    name: 'Food Trails',
+    short: 'Food Trails',
     description:
-      'Traditional cooking classes, local cuisine, seafood preparation, food trails, farm-to-table dining and home dining experiences.',
+      'Authentic vegetarian and non-vegetarian breakfasts, lunches, dinners and ethnic cuisines served at local family homes.',
     image: img('cat-food'),
-    keywords: ['food', 'cooking', 'culinary', 'cuisine', 'kitchen', 'dining', 'sadya', 'seafood', 'recipe'],
+    keywords: ['food', 'trail', 'trails', 'breakfast', 'lunch', 'dinner', 'sadya', 'cuisine', 'dining', 'ethnic', 'seafood'],
+  },
+  {
+    slug: 'cooking',
+    accent: '#D4A237',
+    name: 'Cooking Experiences',
+    short: 'Cooking',
+    description:
+      'Hands-on Kerala home cooking classes, traditional food preservation, sweets and snacks making, and regional cuisine.',
+    image: img('pkg-home-food'),
+    keywords: ['cooking', 'culinary', 'kitchen', 'recipe', 'pickle', 'payasam', 'snacks', 'biryani', 'preservation'],
   },
   {
     slug: 'art',
     accent: '#1A8491',
-    name: 'Art, Culture & Traditions',
-    short: 'Art & Culture',
+    name: 'Art, Culture & Traditional Crafts',
+    short: 'Art & Crafts',
     description:
-      'Kathakali, Kalaripayattu, Theyyam, Chenda, handicrafts, mural painting, traditional music and cultural workshops.',
+      'Classical and folk dance, Kathakali, Theyyam, percussion, mural painting, pottery, bell metal, coir, weaving and jewellery.',
     image: img('cat-art'),
-    keywords: ['art', 'culture', 'tradition', 'kathakali', 'kalari', 'theyyam', 'chenda', 'craft', 'crafts', 'mural', 'music', 'dance', 'pottery'],
+    keywords: ['art', 'culture', 'tradition', 'kathakali', 'kalari', 'theyyam', 'chenda', 'craft', 'crafts', 'mural', 'music', 'dance', 'pottery', 'weaving'],
   },
   {
     slug: 'camping',
@@ -86,9 +97,9 @@ export const EXPERIENCE_CATEGORIES: ExperienceCategory[] = [
     name: 'Camping & Retreats',
     short: 'Camping',
     description:
-      'Tent camping, riverside camping, nature retreats, stargazing, outdoor cooking and overnight wilderness experiences.',
+      'Hilltop, riverside and lakeside tent camping, stargazing, wellness retreats and educational nature camps.',
     image: img('cat-camping'),
-    keywords: ['camp', 'camping', 'retreat', 'tent', 'stargazing', 'overnight', 'bonfire'],
+    keywords: ['camp', 'camping', 'retreat', 'tent', 'stargazing', 'overnight', 'bonfire', 'astronomy'],
   },
   {
     slug: 'wildlife',
@@ -96,9 +107,9 @@ export const EXPERIENCE_CATEGORIES: ExperienceCategory[] = [
     name: 'Wildlife & Nature',
     short: 'Wildlife',
     description:
-      'Birdwatching, biodiversity walks, butterfly observation, nature trails, forest interpretation and responsible wildlife experiences.',
+      'Birdwatching, butterfly trails, guided forest walks, sacred groves, waterfall trails and conservation workshops.',
     image: img('cat-wildlife'),
-    keywords: ['wildlife', 'nature', 'bird', 'birdwatching', 'forest', 'butterfly', 'safari', 'biodiversity'],
+    keywords: ['wildlife', 'nature', 'bird', 'birdwatching', 'forest', 'butterfly', 'safari', 'biodiversity', 'waterfall'],
   },
   {
     slug: 'wellness',
@@ -106,19 +117,59 @@ export const EXPERIENCE_CATEGORIES: ExperienceCategory[] = [
     name: 'Wellness & Rejuvenation',
     short: 'Wellness',
     description:
-      'Yoga, meditation, Ayurveda experiences, wellness retreats and traditional wellness workshops.',
+      'Ayurveda consultations, Abhyanga and Shirodhara, yoga and pranayama, Kalari marma therapy and sound meditation.',
     image: img('cat-wellness'),
-    keywords: ['wellness', 'yoga', 'meditation', 'ayurveda', 'health', 'spa', 'rejuvenation', 'massage'],
+    keywords: ['wellness', 'yoga', 'meditation', 'ayurveda', 'health', 'spa', 'rejuvenation', 'massage', 'marma'],
   },
   {
-    slug: 'events',
+    slug: 'family-functions',
     accent: '#FFD26E',
-    name: 'Events & Special Experiences',
-    short: 'Events',
+    name: 'Kerala Family Functions',
+    short: 'Family Functions',
     description:
-      'Festivals, local celebrations, seasonal activities, community events, private celebrations and special cultural programmes.',
+      'Attend real Kerala weddings, pre-wedding rituals, naming ceremonies, birthdays and family milestones as a guest.',
+    image: img('pkg-wedding'),
+    keywords: ['wedding', 'marriage', 'mehandi', 'haldi', 'naming', 'baptism', 'birthday', 'house warming', 'family function'],
+  },
+  {
+    slug: 'social-events',
+    accent: '#2BB0BB',
+    name: 'Social Events & Celebration Experiences',
+    short: 'Social Events',
+    description:
+      'Onam, Vishu, Christmas, Easter and Eid with local families, Thrissur Pooram, snake boat races and village festivals.',
     image: img('cat-events'),
-    keywords: ['event', 'events', 'festival', 'celebration', 'wedding', 'family', 'function', 'onam', 'community'],
+    keywords: ['event', 'events', 'festival', 'celebration', 'onam', 'vishu', 'christmas', 'easter', 'eid', 'pooram', 'vallamkali', 'boat race', 'marathon'],
+  },
+  {
+    slug: 'home-life',
+    accent: '#1A8491',
+    name: 'Home Life & Local Community Experiences',
+    short: 'Home Life',
+    description:
+      'Spend a day with a local Christian, Hindu or Muslim family, or visit historic Nalukettu and ancestral homes.',
+    image: img('pkg-family-day'),
+    keywords: ['home', 'community', 'nalukettu', 'ancestral', 'illam', 'local family', 'household'],
+  },
+  {
+    slug: 'beauty',
+    accent: '#FFD26E',
+    name: 'Beauty Make-up Experience',
+    short: 'Beauty & Care',
+    description:
+      'Traditional hair care, skin care, sari draping, and festive or party make-up experiences with local stylists.',
+    image: img('kathakali-makeup-closeup'),
+    keywords: ['beauty', 'makeup', 'make-up', 'hair', 'skin', 'facial', 'manicure', 'pedicure', 'sari'],
+  },
+  {
+    slug: 'traditional-knowledge',
+    accent: '#D4A237',
+    name: 'Traditional Knowledge & Occupation',
+    short: 'Knowledge & Trades',
+    description:
+      'Palm-leaf manuscripts, oral history and folklore sessions, plus blacksmith, goldsmith, carpentry and stone workshops.',
+    image: img('pkg-rediscover'),
+    keywords: ['knowledge', 'occupation', 'trade', 'palm-leaf', 'manuscript', 'folklore', 'storytelling', 'blacksmith', 'goldsmith', 'carpentry', 'stone'],
   },
 ];
 
@@ -178,7 +229,7 @@ export const SIGNATURE_JOURNEYS: SignatureJourney[] = [
     priceTo: 5999,
     priceUnit: 'package',
     image: img('pkg-date-kerala'),
-    categorySlug: 'food',
+    categorySlug: 'food-trails',
   },
   {
     id: 'rediscover-kerala',
@@ -204,7 +255,7 @@ export const SIGNATURE_JOURNEYS: SignatureJourney[] = [
     priceTo: 7999,
     priceUnit: 'group',
     image: img('pkg-family-day'),
-    categorySlug: 'events',
+    categorySlug: 'home-life',
   },
   {
     id: 'sabarimala-pilgrimage',
@@ -235,7 +286,7 @@ export const SIGNATURE_JOURNEYS: SignatureJourney[] = [
     priceTo: 19999,
     priceUnit: 'person',
     image: img('pkg-wedding'),
-    categorySlug: 'events',
+    categorySlug: 'family-functions',
   },
   {
     id: 'kerala-family-serves-food',
@@ -254,7 +305,7 @@ export const SIGNATURE_JOURNEYS: SignatureJourney[] = [
     priceTo: 999,
     priceUnit: 'person',
     image: img('pkg-home-food'),
-    categorySlug: 'food',
+    categorySlug: 'food-trails',
   },
 ];
 
@@ -295,188 +346,3 @@ export const SEARCH_TAGS = [
 /** Marketing figure from the design. Replace with a backend count when available. */
 export const HYPER_LOCAL_TARGET = 300000;
 
-export interface CategoryMenuNode {
-  id: string;
-  label: string;
-  categorySlug: string;
-  searchTerm?: string;
-  children?: CategoryMenuNode[];
-}
-
-/**
- * Three-level cascading menu tree for the top bar Category dropdown
- * (Category -> Subcategory -> Activity), matching exp-changes.pdf.
- */
-export const CATEGORY_MENU_TREE: CategoryMenuNode[] = [
-  {
-    id: 'water',
-    label: 'Water Experiences',
-    categorySlug: 'water',
-    children: [
-      { id: 'house-boat', label: 'House boat', categorySlug: 'water', searchTerm: 'houseboat' },
-      { id: 'speed-boat', label: 'Speed boat', categorySlug: 'water', searchTerm: 'boat' },
-      { id: 'shikkara-boat', label: 'Shikkara boat', categorySlug: 'water', searchTerm: 'shikkara' },
-      { id: 'kayaking', label: 'Kayaking', categorySlug: 'water', searchTerm: 'kayak' },
-      { id: 'paddle-boat', label: 'Paddle boat', categorySlug: 'water', searchTerm: 'paddle' },
-      { id: 'canoe-riding', label: 'Canoe riding', categorySlug: 'water', searchTerm: 'canoe' },
-      {
-        id: 'fishing-with-fisherman',
-        label: 'Fishing with fisherman',
-        categorySlug: 'water',
-        searchTerm: 'fishing',
-        children: [
-          { id: 'river-fishing', label: 'River fishing', categorySlug: 'water', searchTerm: 'river fishing' },
-          { id: 'lake-fishing', label: 'Lake fishing', categorySlug: 'water', searchTerm: 'lake fishing' },
-          { id: 'sea-fishing', label: 'Sea fishing', categorySlug: 'water', searchTerm: 'sea fishing' },
-          { id: 'clam-collection', label: 'Clam collection', categorySlug: 'water', searchTerm: 'clam' },
-          { id: 'crab-trapping', label: 'Crab trapping', categorySlug: 'water', searchTerm: 'crab' },
-          { id: 'fishing-net', label: 'Fishing net', categorySlug: 'water', searchTerm: 'fishing net' },
-          { id: 'fishing-rod', label: 'Fishing rod', categorySlug: 'water', searchTerm: 'fishing rod' },
-          { id: 'chinese-net', label: 'Chinese net', categorySlug: 'water', searchTerm: 'chinese net' },
-          { id: 'fish-drying', label: 'Fish drying', categorySlug: 'water', searchTerm: 'fish drying' },
-          { id: 'fish-stall', label: 'Fish stall', categorySlug: 'water', searchTerm: 'fish stall' },
-        ],
-      },
-      { id: 'chinese-fishing-net', label: 'Chinese fishing net', categorySlug: 'water', searchTerm: 'chinese fishing net' },
-      { id: 'shrimp-farming-tour', label: 'Shrimp farming tour', categorySlug: 'water', searchTerm: 'shrimp' },
-      { id: 'fishing-harbour-tour', label: 'Fishing harbour tour', categorySlug: 'water', searchTerm: 'harbour' },
-      { id: 'cruise-tour', label: 'Cruise tour', categorySlug: 'water', searchTerm: 'cruise' },
-    ],
-  },
-  {
-    id: 'farm',
-    label: 'Farm & Village Life',
-    categorySlug: 'farm',
-    children: [
-      {
-        id: 'paddy-cultivation',
-        label: 'Paddy cultivation',
-        categorySlug: 'farm',
-        searchTerm: 'paddy',
-        children: [
-          { id: 'rice-planting', label: 'Rice planting', categorySlug: 'farm', searchTerm: 'paddy' },
-          { id: 'harvest-walk', label: 'Harvest walk', categorySlug: 'farm', searchTerm: 'harvest' },
-          { id: 'village-bund-walk', label: 'Village bund walk', categorySlug: 'farm', searchTerm: 'village' },
-        ],
-      },
-      { id: 'coconut-harvesting', label: 'Coconut harvesting', categorySlug: 'farm', searchTerm: 'coconut' },
-      { id: 'spice-plantation', label: 'Spice & tea plantation', categorySlug: 'farm', searchTerm: 'plantation' },
-      { id: 'organic-farming', label: 'Organic farming', categorySlug: 'farm', searchTerm: 'farm' },
-      { id: 'cattle-dairy', label: 'Cattle & dairy care', categorySlug: 'farm', searchTerm: 'cattle' },
-    ],
-  },
-  {
-    id: 'adventure',
-    label: 'Adventure & Outdoor',
-    categorySlug: 'adventure',
-    children: [
-      {
-        id: 'trekking-trails',
-        label: 'Trekking & trails',
-        categorySlug: 'adventure',
-        searchTerm: 'trek',
-        children: [
-          { id: 'mist-ridge-trek', label: 'Mist ridge trek', categorySlug: 'adventure', searchTerm: 'trek' },
-          { id: 'waterfall-hike', label: 'Waterfall hike', categorySlug: 'adventure', searchTerm: 'waterfall' },
-          { id: 'sunrise-peak', label: 'Sunrise peak climb', categorySlug: 'adventure', searchTerm: 'mountain' },
-        ],
-      },
-      { id: 'village-cycling', label: 'Village cycling', categorySlug: 'adventure', searchTerm: 'cycling' },
-      { id: 'rock-climbing', label: 'Rock climbing', categorySlug: 'adventure', searchTerm: 'climb' },
-      { id: 'off-road-jeep', label: 'Off-road jeep safari', categorySlug: 'adventure', searchTerm: 'off-road' },
-    ],
-  },
-  {
-    id: 'spiritual',
-    label: 'Spiritual & Heritage',
-    categorySlug: 'spiritual',
-    children: [
-      { id: 'temple-rituals', label: 'Temple rituals & lamps', categorySlug: 'spiritual', searchTerm: 'temple' },
-      { id: 'heritage-walks', label: 'Heritage town walks', categorySlug: 'spiritual', searchTerm: 'heritage' },
-      { id: 'pilgrimage-guidance', label: 'Guided pilgrimage', categorySlug: 'spiritual', searchTerm: 'pilgrim' },
-      { id: 'vedic-astrology', label: 'Vedic astrology & Vasthu', categorySlug: 'spiritual', searchTerm: 'astrology' },
-    ],
-  },
-  {
-    id: 'food',
-    label: 'Food & Cooking',
-    categorySlug: 'food',
-    children: [
-      {
-        id: 'home-kitchen',
-        label: 'Home kitchen cooking',
-        categorySlug: 'food',
-        searchTerm: 'cooking',
-        children: [
-          { id: 'sadya-feast', label: 'Traditional Sadya prep', categorySlug: 'food', searchTerm: 'sadya' },
-          { id: 'seafood-roast', label: 'Kerala seafood roast', categorySlug: 'food', searchTerm: 'seafood' },
-          { id: 'appam-stew', label: 'Appam & toddy-shop stew', categorySlug: 'food', searchTerm: 'appam' },
-        ],
-      },
-      { id: 'spice-market-trail', label: 'Spice market food trail', categorySlug: 'food', searchTerm: 'spice' },
-      { id: 'farm-to-table', label: 'Farm-to-table dining', categorySlug: 'food', searchTerm: 'dining' },
-    ],
-  },
-  {
-    id: 'art',
-    label: 'Art & Culture',
-    categorySlug: 'art',
-    children: [
-      { id: 'kathakali-chutti', label: 'Kathakali & Chutti', categorySlug: 'art', searchTerm: 'kathakali' },
-      { id: 'kalaripayattu', label: 'Kalaripayattu', categorySlug: 'art', searchTerm: 'kalari' },
-      { id: 'theyyam', label: 'Theyyam at dawn', categorySlug: 'art', searchTerm: 'theyyam' },
-      { id: 'chenda-melam', label: 'Chenda percussion', categorySlug: 'art', searchTerm: 'chenda' },
-      { id: 'pottery-crafts', label: 'Pottery & mural crafts', categorySlug: 'art', searchTerm: 'craft' },
-    ],
-  },
-  {
-    id: 'camping',
-    label: 'Camping & Retreats',
-    categorySlug: 'camping',
-    children: [
-      { id: 'riverside-camping', label: 'Riverside tent camp', categorySlug: 'camping', searchTerm: 'camping' },
-      { id: 'stargazing', label: 'Stargazing & bonfire', categorySlug: 'camping', searchTerm: 'stargazing' },
-      { id: 'forest-retreat', label: 'Overnight forest retreat', categorySlug: 'camping', searchTerm: 'retreat' },
-    ],
-  },
-  {
-    id: 'wildlife',
-    label: 'Wildlife & Nature',
-    categorySlug: 'wildlife',
-    children: [
-      { id: 'birdwatching', label: 'Dawn birdwatching', categorySlug: 'wildlife', searchTerm: 'bird' },
-      { id: 'butterfly-walk', label: 'Butterfly observation', categorySlug: 'wildlife', searchTerm: 'butterfly' },
-      { id: 'biodiversity-trail', label: 'Forest biodiversity walk', categorySlug: 'wildlife', searchTerm: 'forest' },
-    ],
-  },
-  {
-    id: 'wellness',
-    label: 'Wellness & Rejuvenation',
-    categorySlug: 'wellness',
-    children: [
-      { id: 'ayurveda', label: 'Traditional Ayurveda', categorySlug: 'wellness', searchTerm: 'ayurveda' },
-      { id: 'sunrise-yoga', label: 'Backwater sunrise yoga', categorySlug: 'wellness', searchTerm: 'yoga' },
-      { id: 'meditation', label: 'Guided meditation', categorySlug: 'wellness', searchTerm: 'meditation' },
-    ],
-  },
-  {
-    id: 'life-celebration',
-    label: 'Life Celebration',
-    categorySlug: 'events',
-    children: [
-      { id: 'kerala-wedding', label: 'Kerala wedding guest', categorySlug: 'events', searchTerm: 'wedding' },
-      { id: 'onam-festival', label: 'Onam & local festivals', categorySlug: 'events', searchTerm: 'onam' },
-      { id: 'family-day-out', label: 'Family Day Out', categorySlug: 'events', searchTerm: 'family' },
-    ],
-  },
-  {
-    id: 'home-life',
-    label: 'Home Life Experience',
-    categorySlug: 'farm',
-    children: [
-      { id: 'family-serves-food', label: 'Kerala family serves food', categorySlug: 'food', searchTerm: 'family' },
-      { id: 'homestead-chores', label: 'Homestead morning routine', categorySlug: 'farm', searchTerm: 'village' },
-      { id: 'toddy-artisan-visit', label: 'Local artisan home visit', categorySlug: 'art', searchTerm: 'craft' },
-    ],
-  },
-];

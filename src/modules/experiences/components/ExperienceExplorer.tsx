@@ -1,5 +1,6 @@
 import { useMemo, useRef, type MutableRefObject } from 'react';
-import { AlertCircle, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Loader2, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { gsap, useGSAP, Flip, ScrollTrigger, MQ, scrollToSection } from '../lib/motion';
@@ -17,6 +18,8 @@ interface ExperienceExplorerProps {
   experiences: NormalizedExperience[];
   counts: Record<string, number>;
   category: string;
+  subFilter?: { label: string; searchTerm?: string } | null;
+  onClearSubFilter?: () => void;
   sortBy: SortKey;
   onCategoryChange: (slug: string) => void;
   onSortChange: (sort: SortKey) => void;
@@ -41,6 +44,8 @@ export const ExperienceExplorer = ({
   experiences,
   counts,
   category,
+  subFilter,
+  onClearSubFilter,
   sortBy,
   onCategoryChange,
   onSortChange,
@@ -56,11 +61,29 @@ export const ExperienceExplorer = ({
   const tabsRef = useRef<HTMLDivElement>(null);
   const introTween = useRef<gsap.core.Tween | null>(null);
 
-  const visible = useMemo(() => {
-    const list = category === 'all' ? experiences : experiences.filter((e) => e.categorySlug === category);
+  const { visible, subFilterFallback } = useMemo(() => {
+    const byCategory = category === 'all' ? experiences : experiences.filter((e) => e.categorySlug === category);
+    let list = byCategory;
+    let fallback = false;
+
+    if (subFilter) {
+      const needle = (subFilter.searchTerm || subFilter.label).toLowerCase().trim();
+      const tokens = needle.split(/[\s\-/]+/).filter((t) => t.length > 2);
+      const exact = byCategory.filter((e) => {
+        const hay = [e.title, e.description, e.category, e.subcategory, ...e.included].join(' ').toLowerCase();
+        return hay.includes(needle) || (tokens.length > 0 && tokens.some((t) => hay.includes(t)));
+      });
+      if (exact.length > 0) {
+        list = exact;
+      } else {
+        fallback = true;
+      }
+    }
+
     // Live (non-mock) listings always lead, then the chosen sort.
-    return [...list].sort((a, b) => Number(a.isMock) - Number(b.isMock) || sorters[sortBy](a, b));
-  }, [experiences, category, sortBy]);
+    const sorted = [...list].sort((a, b) => Number(a.isMock) - Number(b.isMock) || sorters[sortBy](a, b));
+    return { visible: sorted, subFilterFallback: fallback };
+  }, [experiences, category, subFilter, sortBy]);
 
   const tabs = useMemo(
     () => [
@@ -124,7 +147,7 @@ export const ExperienceExplorer = ({
           gsap.fromTo(els, { autoAlpha: 0, scale: 0.85, y: 30 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.6, stagger: 0.04, delay: 0.15 }),
       });
     },
-    { scope: root, dependencies: [category, sortBy] }
+    { scope: root, dependencies: [category, subFilter, sortBy] }
   );
 
   // Sliding tab indicator.
@@ -226,6 +249,45 @@ export const ExperienceExplorer = ({
             </button>
           ))}
         </div>
+
+        {/* Active Sub-filter Banner / Chip */}
+        {subFilter && (
+          <div
+            data-testid="explore-subfilter-banner"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-exp-teal/25 bg-white px-4 py-3 text-sm shadow-sm"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium uppercase tracking-[0.14em] text-exp-ink/55">
+                {subFilterFallback ? 'No exact listings yet for' : 'Filtered by'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-exp-teal/15 px-3 py-1 font-semibold text-exp-deep">
+                {subFilter.label}
+                {onClearSubFilter && (
+                  <button
+                    type="button"
+                    onClick={onClearSubFilter}
+                    aria-label={`Clear ${subFilter.label} filter`}
+                    data-testid="clear-subfilter-btn"
+                    className="rounded-full p-0.5 hover:bg-exp-teal/25"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </span>
+              {subFilterFallback && (
+                <span className="text-exp-ink/70">
+                  — showing all {getCategory(category).name} experiences
+                </span>
+              )}
+            </div>
+            <Link
+              to={`/contact?subject=${encodeURIComponent(`Host experience: ${subFilter.label}`)}`}
+              className="text-xs font-semibold text-exp-deep underline-offset-4 hover:underline"
+            >
+              Host this experience →
+            </Link>
+          </div>
+        )}
 
         {/* Grid */}
         <div className="explore-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
