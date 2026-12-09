@@ -8,7 +8,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const LOGOS = [
   {
-    src: '/certifications/MSME-2.png',
+    src: '/certifications/Startup-India.svg',
     alt: 'MSME – Micro, Small & Medium Enterprises',
     label: 'MSME registered',
   },
