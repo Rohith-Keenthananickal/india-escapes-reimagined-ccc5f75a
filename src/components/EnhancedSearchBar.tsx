@@ -515,7 +515,7 @@ export default function EnhancedSearchBar({
     <div
       ref={shellRef}
       role="search"
-      aria-label="Search homestays"
+      aria-label="Search Stays"
       className={`w-full flex justify-center items-center px-3 sm:px-4 transition-[padding] duration-300 ${
         adaptiveSticky
           ? isDocked
@@ -576,7 +576,7 @@ export default function EnhancedSearchBar({
                   e.stopPropagation();
                   handleSearch();
                 }}
-                aria-label="Search homestays"
+                aria-label="Search Stays"
                 className={`ml-0.5 sm:ml-1 shrink-0 h-8 w-8 rounded-full bg-gradient-to-br from-[#2BB0BB] to-[#1A8491] hover:from-[#26a0ab] hover:to-[#167480] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(43,176,187,0.6)] transition-transform duration-200 group-hover:scale-105 active:scale-95 ${focusRing}`}
               >
                 <Search className="w-3.5 h-3.5" />
@@ -668,7 +668,7 @@ export default function EnhancedSearchBar({
               className={`w-full py-3 rounded-2xl bg-gradient-to-r from-[#2BB0BB] to-[#1A8491] hover:from-[#26a0ab] hover:to-[#167480] text-white font-semibold text-sm shadow-[0_8px_24px_-6px_rgba(43,176,187,0.55)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 ${focusRing}`}
             >
               <Search className="w-4 h-4" />
-              <span>Search Homestays</span>
+              <span>Search Stay</span>
             </button>
           </div>
 

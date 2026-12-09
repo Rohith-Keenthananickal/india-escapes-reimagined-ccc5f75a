@@ -156,7 +156,7 @@ export const HeroSection = () => {
             ref={headlineRef}
             className="font-heading text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-3 sm:mb-5 tracking-tight leading-[1.15]"
           >
-            Hyperlocal Experiences &amp; Family Stays
+            Don't book just a room. <br /> Live with real people.
           </h1>
 
           <p
