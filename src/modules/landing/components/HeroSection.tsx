@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Sparkles, MapPin, Star } from 'lucide-react';
+import { Sparkles, MapPin, Star, ShieldCheck } from 'lucide-react';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -33,7 +33,7 @@ export const HeroSection = () => {
   const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
-  const subheadRef = useRef<HTMLParagraphElement>(null);
+  const subheadRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
   const tagsRef = useRef<HTMLDivElement>(null);
   const bgImageRef = useRef<HTMLDivElement>(null);
@@ -158,13 +158,18 @@ export const HeroSection = () => {
           >
             Don't book just a room. <br /> Live with real people.
           </h1>
-
-          <p
+          <div
             ref={subheadRef}
-            className="text-sm sm:text-lg md:text-xl text-[#FFD26E] max-w-2xl mx-auto font-semibold leading-relaxed mb-5 sm:mb-6"
+            className="max-w-2xl mx-auto mb-5 sm:mb-6 flex flex-col items-center gap-3"
           >
-            Community Safety Net
-          </p>
+            <p className="text-sm sm:text-base md:text-lg text-white/90 font-medium leading-relaxed text-pretty drop-shadow-sm">
+              Stay with a real family in verified homes across Kerala, backed by dedicated on-ground assistance for emergencies.
+            </p>
+            <p className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFD26E]/10 backdrop-blur-sm border border-[#FFD26E]/30 text-[#FFD26E] text-xs sm:text-sm font-medium tracking-wide">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FFD26E] shrink-0" />
+              <span>Community Safety Net · Verified host · Quest safety</span>
+            </p>
+          </div>
 
           <div
             ref={tagsRef}
