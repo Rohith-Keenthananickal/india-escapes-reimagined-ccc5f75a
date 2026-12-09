@@ -10,7 +10,7 @@ const LOGOS = [
   {
     src: '/certifications/Startup-India.svg',
     alt: 'MSME – Micro, Small & Medium Enterprises',
-    label: 'MSME registered',
+    label: 'DPIIT-recognized startup',
   },
   {
     src: '/certifications/kerala-startup-mission.png',
@@ -100,16 +100,7 @@ export const TrustRecognitionSection = () => {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-xs text-white/45">
-          Want to verify a document? Write to{' '}
-          <a
-            href="mailto:Support@triphavenco.com"
-            className="text-teal-300 hover:underline"
-          >
-            Support@triphavenco.com
-          </a>{' '}
-          and we&apos;ll share it.
-        </p>
+        
       </div>
     </section>
   );
