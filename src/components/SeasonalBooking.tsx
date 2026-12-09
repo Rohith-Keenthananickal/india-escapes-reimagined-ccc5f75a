@@ -1,33 +1,38 @@
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CardContent } from '@/components/ui/card';
+import {
+  ArrowRight,
+  Calendar,
+  ImageOff,
+  Leaf,
+  MapPin,
+  Snowflake,
+  Sparkles,
+  Sun,
+  Waves,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Calendar,
-  Waves,
-  Leaf,
-  Sun,
-  Snowflake,
-  MapPin,
-  ArrowRight,
-  Sparkles,
-  ImageOff,
-} from 'lucide-react';
 import { useSeasonalProperties } from '@/modules/landing/hooks/useSeasonalProperties';
-
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+import {
+  gsap,
+  useGSAP,
+  SplitText,
+  MQ,
+  bindTiltCards,
+} from '@/modules/landing/lib/motion';
+import { BrandPill, ContourPattern } from '@/modules/landing/components/brand';
 
 interface SeasonMeta {
   id: string;
   apiValue: string;
   title: string;
+  shortTitle: string;
   subtitle: string;
   icon: typeof Sun;
-  activeColor: string;
+  surfaceTint: string;
+  tabColor: string;
+  tabTextColor: string;
   badgeBg: string;
 }
 
@@ -36,147 +41,227 @@ const SEASONS: SeasonMeta[] = [
     id: 'summer',
     apiValue: 'Summer',
     title: 'Summer Escapes',
+    shortTitle: 'Summer',
     subtitle: 'Misty Hill Stations & Cool Estates (Mar - May)',
     icon: Sun,
-    activeColor: 'bg-amber-500 text-white',
-    badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
+    surfaceTint: '#FFF8EC',
+    tabColor: '#FFD26E',
+    tabTextColor: '#1F1F1F',
+    badgeBg: 'bg-amber-100 text-amber-900 border-amber-200',
   },
   {
     id: 'monsoon',
     apiValue: 'Monsoon',
     title: 'Monsoon Magic',
+    shortTitle: 'Monsoon',
     subtitle: 'Ayurvedic Rejuvenation & Lush Greenery (Jun - Aug)',
     icon: Waves,
-    activeColor: 'bg-[#2BB0BB] text-white',
+    surfaceTint: '#F0F9FA',
+    tabColor: '#2BB0BB',
+    tabTextColor: '#1F1F1F',
     badgeBg: 'bg-teal-100 text-[#1A8491] border-teal-200',
   },
   {
     id: 'onam',
     apiValue: 'Onam',
     title: 'Onam Harvest Specials',
+    shortTitle: 'Onam Specials',
     subtitle: 'Grand Sadhya Feasts & Boat Races (Aug - Sep)',
     icon: Leaf,
-    activeColor: 'bg-emerald-600 text-white',
+    surfaceTint: '#FFFDF5',
+    tabColor: '#1A8491',
+    tabTextColor: '#FFFFFF',
     badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
   {
     id: 'winter',
     apiValue: 'Winter',
     title: 'Winter Holidays',
+    shortTitle: 'Winter',
     subtitle: 'Pleasant Sun, Golden Sands & Campfires (Nov - Feb)',
     icon: Snowflake,
-    activeColor: 'bg-sky-600 text-white',
-    badgeBg: 'bg-sky-100 text-sky-800 border-sky-200',
+    surfaceTint: '#F4F8FB',
+    tabColor: '#1F1F1F',
+    tabTextColor: '#FFD26E',
+    badgeBg: 'bg-sky-100 text-sky-900 border-sky-200',
   },
 ];
 
 export const SeasonalBooking = () => {
   const [activeTab, setActiveTab] = useState('summer');
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
+  const tabsRowRef = useRef<HTMLDivElement>(null);
   const cardsGridRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const activeSeason = SEASONS.find((s) => s.id === activeTab) || SEASONS[0];
   const { data: properties, isLoading } = useSeasonalProperties(activeSeason.apiValue, 3);
 
+  // Heading entrance
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MQ.motionOK, () => {
+        SplitText.create('.seasonal-heading', {
+          type: 'lines,words',
+          mask: 'lines',
+          autoSplit: true,
+          onSplit: (self) =>
+            gsap.from(self.words, {
+              yPercent: 105,
+              duration: 0.9,
+              stagger: 0.04,
+              ease: 'expo.out',
+              scrollTrigger: { trigger: '.seasonal-heading', start: 'top 86%' },
+            }),
+        });
+      });
+    },
+    { scope: containerRef }
+  );
+
+  // Sliding tab indicator + ambient background color morph
+  useGSAP(
+    () => {
+      const row = tabsRowRef.current;
+      const activeBtn = row?.querySelector<HTMLElement>(`[data-season="${activeTab}"]`);
+      const reduced = window.matchMedia(MQ.reduce).matches;
+
+      if (containerRef.current) {
+        gsap.to(containerRef.current, {
+          backgroundColor: activeSeason.surfaceTint,
+          duration: reduced ? 0 : 0.75,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+
+      if (row && activeBtn) {
+        gsap.to('.season-tab-indicator', {
+          x: activeBtn.offsetLeft,
+          width: activeBtn.offsetWidth,
+          backgroundColor: activeSeason.tabColor,
+          duration: reduced ? 0 : 0.55,
+          ease: 'expo.out',
+        });
+      }
+    },
+    { dependencies: [activeTab], scope: containerRef }
+  );
+
+  // Cards entrance + 3D tilt
   useGSAP(
     () => {
       if (!cardsGridRef.current || isLoading) return;
-
       const cards = gsap.utils.toArray<HTMLElement>('.seasonal-card');
       if (cards.length === 0) return;
 
-      gsap.fromTo(
-        cards,
-        { y: 35, opacity: 0, scale: 0.95 },
-        {
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.6,
-          stagger: 0.09,
-          ease: 'power3.out',
-        }
-      );
+      const mm = gsap.matchMedia();
 
-      cards.forEach((card) => {
-        const handleMouseMove = (e: MouseEvent) => {
-          const rect = card.getBoundingClientRect();
-          const x = e.clientX - rect.left - rect.width / 2;
-          const y = e.clientY - rect.top - rect.height / 2;
-          const rotateX = (-y / (rect.height / 2)) * 6;
-          const rotateY = (x / (rect.width / 2)) * 6;
+      mm.add(MQ.motionOK, () => {
+        gsap.fromTo(
+          cards,
+          { y: 36, autoAlpha: 0, scale: 0.96 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            scale: 1,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'expo.out',
+            clearProps: 'opacity,visibility',
+          }
+        );
+      });
 
-          gsap.to(card, {
-            rotateX,
-            rotateY,
-            transformPerspective: 900,
-            duration: 0.25,
-            ease: 'power1.out',
-          });
-        };
-
-        const handleMouseLeave = () => {
-          gsap.to(card, {
-            rotateX: 0,
-            rotateY: 0,
-            duration: 0.5,
-            ease: 'elastic.out(1, 0.5)',
-          });
-        };
-
-        card.addEventListener('mousemove', handleMouseMove);
-        card.addEventListener('mouseleave', handleMouseLeave);
+      mm.add(`${MQ.hoverFine} and ${MQ.motionOK}`, () => {
+        return bindTiltCards(cards, {
+          maxRotateX: 6,
+          maxRotateY: 7,
+          glareSelector: '.tilt-glare',
+          imageSelector: '.tilt-img',
+          imageScale: 1.07,
+          perspective: 1000,
+        });
       });
     },
     { dependencies: [activeTab, isLoading, properties?.length], scope: containerRef }
   );
 
   return (
-    <section ref={containerRef} className="py-12 sm:py-20 bg-gray-50/70 border-y border-gray-200/80">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#1A8491] text-xs font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#2BB0BB]" /> Time Your Trip
-          </div>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-heading text-gray-900 tracking-tight">
-            Book by Season & Festival
+    <section
+      ref={containerRef}
+      style={{ backgroundColor: SEASONS[0].surfaceTint }}
+      className="relative overflow-hidden border-y border-black/5 py-20 text-exp-ink md:py-28"
+    >
+      <ContourPattern className="text-exp-teal/[0.1]" seed={15} rings={10} />
+      <div className="pointer-events-none absolute -left-36 top-0 h-[26rem] w-[26rem] rounded-full bg-exp-sun/25 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-36 bottom-0 h-[26rem] w-[26rem] rounded-full bg-exp-teal/15 blur-[120px]" />
+
+      <div className="relative mx-auto w-[min(1280px,92%)]">
+        <div className="mx-auto mb-10 max-w-2xl text-center">
+          <BrandPill tone="soft" className="mb-4">
+            <Sparkles className="h-3.5 w-3.5 text-exp-teal" />
+            Time Your Trip
+          </BrandPill>
+          <h2 className="seasonal-heading font-heading text-[clamp(2rem,4.4vw,3.5rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-exp-ink">
+            Book by <span className="text-exp-deep">Season &amp; Festival</span>
           </h2>
-          <p className="text-xs sm:text-sm text-gray-600 mt-2">{activeSeason.subtitle}</p>
+          <p className="mt-2.5 text-sm font-medium text-exp-ink/65 sm:text-base">
+            {activeSeason.subtitle}
+          </p>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8 sm:mb-12">
-          {SEASONS.map((season) => {
-            const Icon = season.icon;
-            const isActive = activeTab === season.id;
-            return (
-              <button
-                key={season.id}
-                type="button"
-                onClick={() => setActiveTab(season.id)}
-                className={`relative px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all duration-300 shadow-sm ${
-                  isActive
-                    ? `${season.activeColor} shadow-md scale-105`
-                    : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>{season.title}</span>
-              </button>
-            );
-          })}
+        {/* Sliding Pill Season Selector */}
+        <div className="mb-10 flex justify-center">
+          <div
+            ref={tabsRowRef}
+            role="tablist"
+            aria-label="Kerala travel seasons"
+            className="relative flex max-w-full gap-1 overflow-x-auto rounded-full bg-white p-1.5 shadow-[0_12px_32px_-16px_rgba(26,132,145,0.4)] ring-1 ring-exp-teal/15 scrollbar-hide"
+          >
+            <span
+              className="season-tab-indicator pointer-events-none absolute left-0 top-1.5 h-[calc(100%-0.75rem)] w-0 rounded-full shadow-md"
+              aria-hidden
+            />
+            {SEASONS.map((season) => {
+              const Icon = season.icon;
+              const isActive = activeTab === season.id;
+              return (
+                <button
+                  key={season.id}
+                  role="tab"
+                  type="button"
+                  data-season={season.id}
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(season.id)}
+                  style={isActive ? { color: season.tabTextColor } : undefined}
+                  className={`relative z-10 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-xs font-bold transition-colors duration-300 sm:px-5 sm:text-sm ${
+                    isActive ? '' : 'text-exp-ink/65 hover:text-exp-deep'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="hidden sm:inline">{season.title}</span>
+                  <span className="sm:hidden">{season.shortTitle}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div
           ref={cardsGridRef}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"
+          className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
           style={{ perspective: 1200 }}
         >
           {isLoading ? (
             Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="rounded-3xl border border-gray-200 bg-white overflow-hidden p-0">
-                <Skeleton className="w-full aspect-[16/10]" />
-                <div className="p-6 space-y-3">
+              <div
+                key={i}
+                className="overflow-hidden rounded-[1.75rem] border border-black/10 bg-white"
+              >
+                <Skeleton className="aspect-[16/10] w-full" />
+                <div className="space-y-3 p-6">
                   <Skeleton className="h-4 w-1/2" />
                   <Skeleton className="h-6 w-3/4" />
                   <Skeleton className="h-5 w-1/3" />
@@ -184,20 +269,20 @@ export const SeasonalBooking = () => {
               </div>
             ))
           ) : !properties || properties.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-dashed border-gray-200 bg-white p-8 sm:p-10 text-center">
-              <Sparkles className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-1">
+            <div className="col-span-full rounded-[1.75rem] border border-dashed border-exp-ink/20 bg-white/85 p-10 text-center backdrop-blur">
+              <Sparkles className="mx-auto mb-3 h-10 w-10 text-exp-teal/60" />
+              <h3 className="font-heading text-lg font-bold text-exp-ink">
                 No {activeSeason.title.toLowerCase()} stays tagged yet
               </h3>
-              <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto mb-4">
+              <p className="mx-auto mt-1 mb-4 max-w-md text-sm text-exp-ink/65">
                 Hosts mark seasonal experiences on their property details. Browse all Kerala homestays meanwhile.
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/properties')}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1A8491] hover:underline"
+                className="inline-flex items-center gap-1.5 rounded-full bg-exp-teal px-5 py-2.5 text-xs font-bold text-exp-ink transition-colors hover:bg-exp-sun"
               >
-                Explore all properties <ArrowRight className="w-4 h-4" />
+                Explore all properties <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           ) : (
@@ -205,66 +290,80 @@ export const SeasonalBooking = () => {
               const image = prop.images?.[0];
               const perk =
                 prop.amenities?.[0] ||
-                (prop.isCertified ? 'Verified Stay' : prop.classification !== 'UNCLASSIFIED' ? prop.classification : 'Seasonal Stay');
+                (prop.isCertified
+                  ? 'Verified Stay'
+                  : prop.classification !== 'UNCLASSIFIED'
+                    ? prop.classification
+                    : 'Seasonal Stay');
 
               return (
                 <div
                   key={prop.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate(`/property/${prop.id}`)}
-                  className="seasonal-card group cursor-pointer bg-white rounded-3xl overflow-hidden border border-gray-200/90 hover:border-[#2BB0BB]/60 hover:shadow-2xl transition-shadow duration-300 flex flex-col justify-between"
-                  style={{ transformStyle: 'preserve-3d' }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/property/${prop.id}`);
+                    }
+                  }}
+                  className="seasonal-card group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[1.75rem] border border-black/10 bg-white shadow-[0_20px_48px_-24px_rgba(15,71,78,0.45)] transition-shadow duration-300 hover:shadow-[0_28px_60px_-20px_rgba(26,132,145,0.5)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-exp-teal"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-gray-100 flex items-center justify-center">
+                  <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-exp-mist">
                     {image ? (
                       <img
                         src={image}
                         alt={prop.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                        className="tilt-img h-full w-full object-cover"
+                        loading="lazy"
                       />
                     ) : (
                       <div className="flex flex-col items-center text-gray-400">
-                        <ImageOff className="w-8 h-8 mb-1" />
+                        <ImageOff className="mb-1 h-8 w-8" />
                         <span className="text-xs">No photo</span>
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                     <Badge
-                      className={`absolute top-3.5 left-3.5 ${activeSeason.badgeBg} text-xs font-bold shadow-sm border`}
+                      className={`absolute left-4 top-4 ${activeSeason.badgeBg} border text-xs font-bold shadow-sm`}
                     >
                       {perk}
                     </Badge>
                   </div>
 
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#2BB0BB]" />
+                  <div className="p-6">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs text-exp-ink/60">
+                      <MapPin className="h-3.5 w-3.5 text-exp-teal" />
                       <span className="truncate">{prop.location}</span>
                     </div>
 
-                    <h3 className="font-heading font-bold text-lg text-gray-900 group-hover:text-[#1A8491] transition-colors mb-4 line-clamp-1">
+                    <h3 className="mb-4 line-clamp-1 font-heading text-lg font-extrabold text-exp-ink transition-colors group-hover:text-exp-deep">
                       {prop.title}
                     </h3>
 
-                    <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
+                    <div className="flex items-center justify-between border-t border-black/10 pt-4">
                       <div>
                         {prop.price > 0 ? (
                           <>
-                            <span className="text-xl font-extrabold text-[#1A8491]">
+                            <span className="font-heading text-xl font-extrabold text-exp-deep">
                               ₹{prop.price.toLocaleString()}
                             </span>
-                            <span className="text-xs text-gray-500 ml-1">/ night</span>
+                            <span className="ml-1 text-xs text-exp-ink/55">/ night</span>
                           </>
                         ) : (
-                          <span className="text-sm font-bold text-[#1A8491]">On request</span>
+                          <span className="text-sm font-bold text-exp-deep">On request</span>
                         )}
                       </div>
 
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#1A8491] group-hover:translate-x-1 transition-transform">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-exp-ink px-4 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-exp-teal group-hover:text-exp-ink">
                         <span>Reserve</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
-                  </CardContent>
+                  </div>
+
+                  <div className="tilt-glare pointer-events-none invisible absolute inset-0 rounded-[1.75rem] opacity-0 mix-blend-soft-light" />
                 </div>
               );
             })
@@ -272,11 +371,11 @@ export const SeasonalBooking = () => {
         </div>
 
         <div className="mt-12 text-center">
-          <div className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-white border border-gray-200 shadow-sm text-xs sm:text-sm text-gray-700">
-            <Calendar className="w-4 h-4 text-[#1A8491] shrink-0" />
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-6 py-3 text-xs text-exp-ink/80 shadow-sm sm:text-sm">
+            <Calendar className="h-4 w-4 shrink-0 text-exp-deep" />
             <span>
-              <strong>Kerala Cultural Highlights:</strong> Thrissur Pooram (Apr-May) • Nehru Trophy Boat Race
-              (Aug) • Onam Celebrations (Aug-Sep) • Cochin Carnival (Dec)
+              <strong>Kerala Cultural Highlights:</strong> Thrissur Pooram (Apr-May) • Nehru Trophy
+              Boat Race (Aug) • Onam Celebrations (Aug-Sep) • Cochin Carnival (Dec)
             </span>
           </div>
         </div>

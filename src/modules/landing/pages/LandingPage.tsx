@@ -1,31 +1,29 @@
-import { useRef, useEffect } from 'react';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
 import BannerSlider from '@/components/BannerSlider';
 import EnhancedSearchBar from '@/components/EnhancedSearchBar';
 import AIAssistant from '@/components/AIAssistant';
 import SeasonalBooking from '@/components/SeasonalBooking';
 import ValueProposition from '@/components/ValueProposition';
+import { toast } from '@/hooks/use-toast';
 
+import {
+  gsap,
+  useGSAP,
+  MQ,
+  useLandingSmoothScroll,
+} from '../lib/motion';
 import { HeroSection } from '../components/HeroSection';
 import { LaunchCountdownStrip } from '../components/LaunchCountdownStrip';
-import { TrustStrip } from '../components/TrustStrip';
 import { InfiniteLoopedPanels } from '../components/InfiniteLoopedPanels';
+import { AboutStorySection } from '../components/AboutStorySection';
 import { AnimatedStats } from '../components/AnimatedStats';
 import { HomestayDiscoverySection } from '../components/HomestayDiscoverySection';
 import { ExperienceShowcaseSection } from '../components/ExperienceShowcaseSection';
 import { NewlyListedSection } from '../components/NewlyListedSection';
 import { DistrictsSection } from '../components/DistrictsSection';
-import { HostVerificationSection } from '../components/HostVerificationSection';
 import { TrustRecognitionSection } from '../components/TrustRecognitionSection';
-import { Link } from 'react-router-dom';
-import { toast } from '@/hooks/use-toast';
-
-gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const APP_LINKS = [
   { label: 'ATP App', key: 'atp' },
@@ -36,72 +34,24 @@ const APP_LINKS = [
 export const LandingPage = () => {
   const pageRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.15,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      touchMultiplier: 1.4,
-    });
+  // Sync Lenis smooth scroll with GSAP ticker + ScrollTrigger refresh
+  useLandingSmoothScroll();
 
-    lenis.on('scroll', ScrollTrigger.update);
-
-    const tickerCallback = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(tickerCallback);
-    gsap.ticker.lagSmoothing(0);
-
-    const refreshTimer1 = setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 600);
-
-    const refreshTimer2 = setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 1800);
-
-    return () => {
-      clearTimeout(refreshTimer1);
-      clearTimeout(refreshTimer2);
-      lenis.destroy();
-      gsap.ticker.remove(tickerCallback);
-    };
-  }, []);
-
+  // Page-wide scroll progress bar (matching ExperiencesPage craftsmanship)
   useGSAP(
     () => {
-      gsap.from('.gsap-explore-header', {
-        y: 40,
-        opacity: 0,
-        duration: 0.85,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: '.gsap-explore-section',
-          start: 'top 85%',
-        },
-      });
-
-      gsap.from('.gsap-about-content', {
-        y: 45,
-        opacity: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: '.gsap-about-section',
-          start: 'top 85%',
-        },
-      });
-
-      gsap.from('.gsap-seasonal-section', {
-        y: 45,
-        opacity: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: '.gsap-seasonal-section',
-          start: 'top 85%',
-        },
+      const mm = gsap.matchMedia();
+      mm.add(MQ.motionOK, () => {
+        gsap.to('.landing-page-progress', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: pageRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.3,
+          },
+        });
       });
     },
     { scope: pageRef }
@@ -117,8 +67,13 @@ export const LandingPage = () => {
   return (
     <div
       ref={pageRef}
-      className="min-h-screen bg-gray-50 flex flex-col selection:bg-[#2BB0BB] selection:text-white w-full max-w-full overflow-x-clip"
+      className="min-h-screen bg-exp-ink flex flex-col selection:bg-[#2BB0BB] selection:text-white w-full max-w-full overflow-x-clip"
     >
+      {/* Page-wide scrubbed scroll progress indicator */}
+      <div
+        className="landing-page-progress fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-exp-teal via-exp-sun to-exp-deep pointer-events-none"
+        aria-hidden
+      />
 
       <LaunchCountdownStrip />
       <Navbar />
@@ -130,73 +85,36 @@ export const LandingPage = () => {
         </div>
       </div>
 
-      <HeroSection />
-      {/* <TrustStrip /> */}
-      <InfiniteLoopedPanels />
-
-      <div
-        id="ecosystem"
-        className="gsap-explore-section max-w-7xl mx-auto px-4 py-12 sm:py-16 w-full scroll-mt-28"
-      >
-        <div className="gsap-explore-header mb-6 sm:mb-8">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-heading text-gray-900 mb-2 sm:mb-3 tracking-tight">
-            How TripHavenCo ecosystem works
-          </h2>
-          <p className="text-xs sm:text-base md:text-lg text-gray-600">
-            Verified hosts, verified experiences and a local always nearby.
-          </p>
-        </div>
+      <main className="flex-1">
+        <HeroSection />
+        <InfiniteLoopedPanels />
         <BannerSlider />
-      </div>
-
-      <section className="gsap-about-section max-w-7xl mx-auto px-4 py-12 sm:py-16 w-full">
-        <div className="gsap-about-content">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-[#1A8491] text-xs font-bold mb-3 sm:mb-4">
-            <span>Genuine Connections • Low Impact Travel</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-heading text-gray-900 mb-3 sm:mb-5 tracking-tight">
-            About TripHavenCo
-          </h2>
-          <p className="text-xs sm:text-base md:text-lg text-gray-600 leading-relaxed mb-4 max-w-4xl">
-            TripHavenCo opens the doors to Kerala&apos;s most authentic homestay experiences—
-            connecting travellers with traditional homes, vibrant local culture, and warm-hearted hosts.
-            Every stay is handpicked to offer more than comfort: a deeper connection to the people,
-            traditions, and natural beauty of Kerala. As a meaningful alternative to conventional
-            accommodations, our platform helps guests discover immersive, affordable stays while
-            supporting sustainable tourism and local livelihoods.
-          </p>
-          <AnimatedStats />
-        </div>
-      </section>
-
-      <HomestayDiscoverySection />
-      <ExperienceShowcaseSection />
-      <NewlyListedSection />
-      <DistrictsSection />
-
-      <div className="gsap-seasonal-section">
+        <AboutStorySection />
+        <AnimatedStats />
+        <HomestayDiscoverySection />
+        <ExperienceShowcaseSection />
+        <NewlyListedSection />
+        <DistrictsSection />
         <SeasonalBooking />
-      </div>
-
-      <div className="gsap-value-section w-full">
         <ValueProposition />
-      </div>
+        <TrustRecognitionSection />
+      </main>
 
-      {/* <HostVerificationSection /> */}
-      <TrustRecognitionSection />
-
-      <footer className="bg-gray-900 text-white py-12 sm:py-16 mt-auto">
-        <div className="max-w-7xl mx-auto px-4">
+      <footer className="bg-[#0F1319] text-white py-14 sm:py-18 mt-auto border-t border-white/10">
+        <div className="mx-auto w-[min(1280px,92%)]">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
             <div className="lg:col-span-1">
-              <Link to="/" className="flex items-center space-x-2 shrink-0">
+              <Link
+                to="/"
+                className="inline-flex items-center space-x-2 shrink-0 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm"
+              >
                 <img
                   src="/Logo_color.webp"
                   alt="TripHavenCo"
-                  className="h-8 md:h-9 w-auto object-contain"
+                  className="h-7 md:h-8 w-auto object-contain"
                 />
               </Link>
-              <p className="text-gray-400 mb-4 text-sm leading-relaxed mt-3">
+              <p className="text-white/60 mb-4 text-sm leading-relaxed mt-3">
                 TripHavenCo is a community tourism platform that connects travellers with verified
                 local hosts and authentic Kerala experiences. A dedicated Area Tourism Promoter
                 (ATP) supports every destination, so guests stay with confidence and local families
@@ -205,10 +123,10 @@ export const LandingPage = () => {
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-gray-300">
+              <h4 className="font-heading font-semibold mb-4 text-xs uppercase tracking-[0.2em] text-exp-sun">
                 Support
               </h4>
-              <ul className="space-y-2 text-sm text-gray-400">
+              <ul className="space-y-2.5 text-sm text-white/65">
                 <li>
                   <Link to="/help" className="hover:text-white transition-colors">
                     Help Center
@@ -238,31 +156,31 @@ export const LandingPage = () => {
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-gray-300">
+              <h4 className="font-heading font-semibold mb-4 text-xs uppercase tracking-[0.2em] text-exp-sun">
                 Kerala Experiences
               </h4>
-              <ul className="space-y-2 text-sm text-gray-400">
+              <ul className="space-y-2.5 text-sm text-white/65">
                 <li className="flex items-center gap-2">
                   Backwater Tours
-                  <span className="text-[10px] uppercase tracking-wide text-amber-300/90">
+                  <span className="text-[10px] uppercase tracking-wide text-exp-sun/90">
                     Coming soon
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   Spice Garden Visits
-                  <span className="text-[10px] uppercase tracking-wide text-amber-300/90">
+                  <span className="text-[10px] uppercase tracking-wide text-exp-sun/90">
                     Coming soon
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   Cultural Programs
-                  <span className="text-[10px] uppercase tracking-wide text-amber-300/90">
+                  <span className="text-[10px] uppercase tracking-wide text-exp-sun/90">
                     Coming soon
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   Ayurveda Wellness
-                  <span className="text-[10px] uppercase tracking-wide text-amber-300/90">
+                  <span className="text-[10px] uppercase tracking-wide text-exp-sun/90">
                     Coming soon
                   </span>
                 </li>
@@ -270,10 +188,10 @@ export const LandingPage = () => {
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-gray-300">
+              <h4 className="font-heading font-semibold mb-4 text-xs uppercase tracking-[0.2em] text-exp-sun">
                 Partner apps
               </h4>
-              <ul className="space-y-2 text-sm text-gray-400">
+              <ul className="space-y-2.5 text-sm text-white/65">
                 {APP_LINKS.map((app) => (
                   <li key={app.key}>
                     <button
@@ -282,7 +200,7 @@ export const LandingPage = () => {
                       className="hover:text-white transition-colors text-left"
                     >
                       {app.label}
-                      <span className="ml-2 text-[10px] uppercase tracking-wide text-amber-300/90">
+                      <span className="ml-2 text-[10px] uppercase tracking-wide text-exp-sun/90">
                         Coming soon
                       </span>
                     </button>
@@ -292,10 +210,10 @@ export const LandingPage = () => {
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-gray-300">
+              <h4 className="font-heading font-semibold mb-4 text-xs uppercase tracking-[0.2em] text-exp-sun">
                 Connect With Us
               </h4>
-              <ul className="space-y-3 text-sm text-gray-400">
+              <ul className="space-y-3 text-sm text-white/65">
                 <li>
                   <button
                     type="button"
@@ -368,11 +286,10 @@ export const LandingPage = () => {
                     <span className="text-xs font-semibold">YouTube</span>
                   </button>
                 </li>
-                
               </ul>
             </div>
           </div>
-          <div className="border-t border-gray-800 mt-12 pt-8 text-center text-xs text-gray-500">
+          <div className="border-t border-white/10 mt-12 pt-8 text-center text-xs text-white/45">
             <p>
               &copy; {new Date().getFullYear()} TripHavenCo. All rights reserved. | Promoting
               sustainable Kerala tourism.

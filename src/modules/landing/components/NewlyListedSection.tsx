@@ -1,17 +1,14 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Clock } from 'lucide-react';
+import { ArrowRight, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { HomestayCard } from './HomestayCard';
-import { useNewlyListedProperties } from '../hooks/useLandingProperties';
 import { useWishlistIdsQuery, useWishlistMutations } from '@/modules/wishlist';
 import { useRequireAuth } from '@/modules/cart/hooks/useRequireAuth';
-
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+import { useNewlyListedProperties } from '../hooks/useLandingProperties';
+import { gsap, useGSAP, ScrollTrigger, SplitText, MQ } from '../lib/motion';
+import { BrandPill, ContourPattern } from './brand';
+import { HomestayCard } from './HomestayCard';
 
 export const NewlyListedSection = () => {
   const containerRef = useRef<HTMLElement>(null);
@@ -27,73 +24,142 @@ export const NewlyListedSection = () => {
 
   useGSAP(
     () => {
+      const mm = gsap.matchMedia();
+
+      mm.add(MQ.motionOK, () => {
+        SplitText.create('.newly-heading', {
+          type: 'lines,words',
+          mask: 'lines',
+          autoSplit: true,
+          onSplit: (self) =>
+            gsap.from(self.words, {
+              yPercent: 105,
+              duration: 0.9,
+              stagger: 0.04,
+              ease: 'expo.out',
+              scrollTrigger: { trigger: '.newly-heading', start: 'top 86%' },
+            }),
+        });
+      });
+
       if (!properties || properties.length === 0) return;
 
-      gsap.from('.newly-card-item', {
-        y: 35,
-        opacity: 0,
-        scale: 0.95,
-        duration: 0.7,
-        stagger: 0.1,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: '.newly-grid',
-          start: 'top 85%',
-        },
+      mm.add(`${MQ.desktop} and ${MQ.motionOK}`, () => {
+        const oddCards = gsap.utils.toArray<HTMLElement>('.newly-card-item:nth-child(odd)');
+        const evenCards = gsap.utils.toArray<HTMLElement>('.newly-card-item:nth-child(even)');
+        gsap.fromTo(
+          oddCards,
+          { y: 18 },
+          {
+            y: -18,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.newly-grid',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+        gsap.fromTo(
+          evenCards,
+          { y: -12 },
+          {
+            y: 18,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.newly-grid',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      });
+
+      mm.add(MQ.motionOK, () => {
+        const cards = gsap.utils.toArray<HTMLElement>('.newly-card-item');
+        gsap.set(cards, { autoAlpha: 0, scale: 0.96 });
+        ScrollTrigger.batch(cards, {
+          start: 'top 90%',
+          once: true,
+          onEnter: (batch) =>
+            gsap.to(batch, {
+              autoAlpha: 1,
+              scale: 1,
+              stagger: 0.08,
+              duration: 0.85,
+              ease: 'expo.out',
+              clearProps: 'opacity,visibility,scale',
+              overwrite: true,
+            }),
+        });
       });
     },
     { dependencies: [properties?.length], scope: containerRef }
   );
 
   return (
-    <section ref={containerRef} className="bg-gradient-to-b from-brand-teal-50/50 to-emerald-50/20 py-12 sm:py-16">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="text-center mb-8 sm:mb-12">
-          <div className="inline-flex items-center justify-center p-2.5 sm:p-3 bg-[#E1F4F6] rounded-full mb-3 text-[#1A8491]">
-            <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
+    <section
+      ref={containerRef}
+      className="relative overflow-hidden bg-exp-cream py-20 text-exp-ink md:py-28"
+    >
+      <ContourPattern className="text-exp-teal/[0.11]" seed={12} rings={10} />
+      <div className="pointer-events-none absolute -right-32 top-0 h-[26rem] w-[26rem] rounded-full bg-exp-sun/30 blur-[120px]" />
+
+      <div className="relative mx-auto w-[min(1280px,92%)]">
+        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <BrandPill tone="teal" className="mb-4">
+              <Clock className="h-3.5 w-3.5" />
+              Freshly Verified Arrivals
+            </BrandPill>
+            <h2 className="newly-heading font-heading text-[clamp(1.9rem,4.2vw,3.4rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-exp-ink">
+              Newly Listed <span className="text-exp-deep">Homestays</span>
+            </h2>
+            <p className="mt-2.5 max-w-xl text-sm text-exp-ink/65 sm:text-base">
+              Fresh homestay experiences recently verified and added to TripHavenCo.
+            </p>
           </div>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-heading text-gray-900">
-            Newly Listed Homestays
-          </h2>
-          <p className="text-xs sm:text-base md:text-lg text-gray-600 mt-1.5 sm:mt-2">
-            Fresh homestay experiences recently added to TriphavenCo
-          </p>
+
+          <Button
+            asChild
+            variant="outline"
+            className="group self-start rounded-full border-exp-ink/20 bg-white px-6 py-5 text-xs font-bold text-exp-ink shadow-sm transition-all hover:border-exp-teal hover:bg-exp-teal md:self-auto sm:text-sm"
+          >
+            <Link to="/properties" className="inline-flex items-center gap-2">
+              <span>Explore All Properties</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          </Button>
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-                <Skeleton className="w-full h-48 rounded-lg" />
+              <div key={i} className="space-y-3 rounded-2xl border border-black/10 bg-white p-4">
+                <Skeleton className="h-48 w-full rounded-xl" />
                 <Skeleton className="h-5 w-3/4" />
                 <Skeleton className="h-4 w-1/2" />
               </div>
             ))}
           </div>
         ) : (
-          <div className="newly-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="newly-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {(properties || []).map((property) => (
               <div key={`new-${property.id}`} className="newly-card-item">
                 <HomestayCard
                   property={property}
                   isLiked={likedProperties.includes(property.id)}
                   onToggleLike={toggleLike}
-                  badgeLabel={property.daysAgo === 1 ? 'Today' : `${property.daysAgo} days ago`}
+                  badgeLabel={
+                    property.daysAgo === 1 ? 'Today' : `${property.daysAgo} days ago`
+                  }
                 />
               </div>
             ))}
           </div>
         )}
-
-        <div className="text-center mt-10">
-          <Button
-            variant="outline"
-            asChild
-            className="px-8 py-6 text-base font-bold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:bg-brand-teal-50 border-gray-300 hover:border-[#2BB0BB] text-[#1F1F1F] hover:text-[#1A8491]"
-          >
-            <Link to="/properties">Explore All Properties</Link>
-          </Button>
-        </div>
       </div>
     </section>
   );

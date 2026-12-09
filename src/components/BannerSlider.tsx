@@ -1,11 +1,14 @@
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, ArrowRight, MapPin, Sparkles } from 'lucide-react';
-
-gsap.registerPlugin(useGSAP);
+import { ArrowRight, MapPin, Sparkles } from 'lucide-react';
+import {
+  gsap,
+  useGSAP,
+  ScrollTrigger,
+  SplitText,
+  MQ,
+} from '@/modules/landing/lib/motion';
+import { BrandPill, ContourPattern } from '@/modules/landing/components/brand';
 
 interface Slide {
   id: string;
@@ -18,6 +21,7 @@ interface Slide {
   tag: string;
   ctaLabel: string;
   ctaPath: string;
+  tint: string;
 }
 
 /** Slides sourced from Tourism-Belongs-to-the-People.pptx */
@@ -34,6 +38,7 @@ const SLIDES: Slide[] = [
     tag: 'Our ecosystem',
     ctaLabel: 'Explore stays',
     ctaPath: '/properties',
+    tint: '#0F474E',
   },
   {
     id: 'connected-community',
@@ -47,6 +52,7 @@ const SLIDES: Slide[] = [
     tag: 'Local network',
     ctaLabel: 'Explore stays',
     ctaPath: '/properties',
+    tint: '#134A53',
   },
   {
     id: 'local-connection',
@@ -60,6 +66,7 @@ const SLIDES: Slide[] = [
     tag: 'ATP',
     ctaLabel: 'Explore stays',
     ctaPath: '/properties',
+    tint: '#164552',
   },
   {
     id: 'family-stays',
@@ -73,6 +80,7 @@ const SLIDES: Slide[] = [
     tag: 'Family stays',
     ctaLabel: 'Explore stays',
     ctaPath: '/properties',
+    tint: '#1A3E4C',
   },
   {
     id: 'real-culture',
@@ -86,6 +94,7 @@ const SLIDES: Slide[] = [
     tag: 'Experiences',
     ctaLabel: 'Explore experiences',
     ctaPath: '/experiences',
+    tint: '#1E3944',
   },
   {
     id: 'emotions',
@@ -99,6 +108,7 @@ const SLIDES: Slide[] = [
     tag: 'Journey',
     ctaLabel: 'Explore experiences',
     ctaPath: '/experiences',
+    tint: '#1B3A4B',
   },
   {
     id: 'safety',
@@ -112,6 +122,7 @@ const SLIDES: Slide[] = [
     tag: 'Safety',
     ctaLabel: 'Explore stays',
     ctaPath: '/properties',
+    tint: '#15444D',
   },
   {
     id: 'partners',
@@ -125,6 +136,7 @@ const SLIDES: Slide[] = [
     tag: 'Partners',
     ctaLabel: 'Explore stays',
     ctaPath: '/properties',
+    tint: '#114A47',
   },
   {
     id: 'community',
@@ -138,244 +150,331 @@ const SLIDES: Slide[] = [
     tag: 'Community',
     ctaLabel: 'Start exploring',
     ctaPath: '/properties',
+    tint: '#0F474E',
   },
 ];
 
 export const BannerSlider = () => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-  const progressTweenRef = useRef<gsap.core.Tween | null>(null);
-  const isHoveredRef = useRef(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
+  const rootRef = useRef<HTMLElement>(null);
+  const stRef = useRef<ScrollTrigger | null>(null);
   const navigate = useNavigate();
 
-  const currentSlide = SLIDES[currentIndex];
-
-  const startProgress = () => {
-    if (!progressBarRef.current) return;
-
-    if (progressTweenRef.current) {
-      progressTweenRef.current.kill();
-    }
-
-    gsap.set(progressBarRef.current, { scaleX: 0, transformOrigin: 'left' });
-
-    progressTweenRef.current = gsap.to(progressBarRef.current, {
-      scaleX: 1,
-      duration: 6,
-      ease: 'none',
-      onComplete: () => {
-        if (!isHoveredRef.current) {
-          goToNext();
-        } else {
-          startProgress();
-        }
-      },
-    });
-  };
-
-  const goToNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % SLIDES.length);
-  };
-
-  const goToPrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  };
-
-  const goToSlide = (index: number) => {
-    if (index === currentIndex) return;
-    setCurrentIndex(index);
-  };
+  const total = SLIDES.length;
 
   useGSAP(
-    () => {
-      gsap.fromTo(
-        '.banner-slide-active-img',
-        { scale: 1.05 },
-        { scale: 1.15, duration: 6, ease: 'none' }
-      );
+    (_ctx, contextSafe) => {
+      const mm = gsap.matchMedia();
+      const tintTo = (color?: string) =>
+        color &&
+        gsap.to(rootRef.current, {
+          backgroundColor: color,
+          duration: 0.85,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
 
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      mm.add(MQ.motionOK, () => {
+        SplitText.create('.eco-main-title', {
+          type: 'lines,words',
+          mask: 'lines',
+          autoSplit: true,
+          onSplit: (self) =>
+            gsap.from(self.words, {
+              yPercent: 105,
+              duration: 0.95,
+              stagger: 0.045,
+              ease: 'expo.out',
+              scrollTrigger: { trigger: '.eco-main-title', start: 'top 86%' },
+            }),
+        });
+      });
 
-      tl.fromTo('.banner-slide-tag', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 })
-        .fromTo(
-          '.banner-slide-title',
-          { y: 35, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.7 },
-          '-=0.3'
-        )
-        .fromTo(
-          '.banner-slide-desc',
-          { y: 25, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.6 },
-          '-=0.4'
-        )
-        .fromTo(
-          '.banner-slide-cta',
-          { y: 20, opacity: 0, scale: 0.95 },
-          { y: 0, opacity: 1, scale: 1, duration: 0.5 },
-          '-=0.3'
-        );
+      // Desktop: Pinned horizontal scrollytelling (matching SignatureJourneys flow)
+      mm.add(`${MQ.desktop} and ${MQ.motionOK}`, () => {
+        const track = rootRef.current!.querySelector<HTMLElement>('.eco-track')!;
+        const counter = rootRef.current!.querySelector<HTMLElement>('.eco-index');
+        const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
 
-      startProgress();
-    },
-    { dependencies: [currentIndex], scope: containerRef }
-  );
+        const scrollTween = gsap.to(track, {
+          x: () => -distance(),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.eco-pin',
+            start: 'top top',
+            end: () => `+=${distance()}`,
+            pin: true,
+            scrub: 1,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              gsap.set('.eco-progress', { scaleX: self.progress });
+              const i = Math.min(total - 1, Math.round(self.progress * (total - 1)));
+              if (i !== activeIndexRef.current) {
+                activeIndexRef.current = i;
+                setActiveIndex(i);
+              }
+              if (counter) {
+                counter.textContent = String(i + 1).padStart(2, '0');
+              }
+            },
+          },
+        });
 
-  useGSAP(
-    () => {
-      const buttons = gsap.utils.toArray<HTMLElement>('.magnetic-btn');
+        stRef.current = scrollTween.scrollTrigger ?? null;
 
-      buttons.forEach((btn) => {
-        const handleMouseMove = (e: MouseEvent) => {
-          const rect = btn.getBoundingClientRect();
-          const x = e.clientX - rect.left - rect.width / 2;
-          const y = e.clientY - rect.top - rect.height / 2;
-          gsap.to(btn, { x: x * 0.35, y: y * 0.35, duration: 0.3, ease: 'power2.out' });
+        gsap.utils.toArray<HTMLElement>('.eco-panel').forEach((panel) => {
+          ScrollTrigger.create({
+            trigger: panel,
+            containerAnimation: scrollTween,
+            start: 'left 55%',
+            end: 'right 55%',
+            onToggle: (self) => self.isActive && tintTo(panel.dataset.tint),
+          });
+
+          gsap.fromTo(
+            panel.querySelector('.eco-photo'),
+            { xPercent: -12 },
+            {
+              xPercent: 12,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: panel,
+                containerAnimation: scrollTween,
+                start: 'left right',
+                end: 'right left',
+                scrub: true,
+              },
+            }
+          );
+
+          gsap.from(panel.querySelectorAll('.eco-reveal'), {
+            y: 44,
+            opacity: 0,
+            stagger: 0.065,
+            duration: 0.85,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: panel,
+              containerAnimation: scrollTween,
+              start: 'left 74%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        });
+
+        return () => {
+          stRef.current = null;
         };
+      });
 
-        const handleMouseLeave = () => {
-          gsap.to(btn, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
-        };
+      // Mobile & Tablet: Stacked vertical scroll reveal + tint morph
+      mm.add(`${MQ.mobile} and ${MQ.motionOK}`, () => {
+        gsap.utils.toArray<HTMLElement>('.eco-panel').forEach((panel) => {
+          ScrollTrigger.create({
+            trigger: panel,
+            start: 'top 58%',
+            end: 'bottom 58%',
+            onToggle: (self) => self.isActive && tintTo(panel.dataset.tint),
+          });
 
-        btn.addEventListener('mousemove', handleMouseMove);
-        btn.addEventListener('mouseleave', handleMouseLeave);
+          gsap.from(panel, {
+            y: 54,
+            opacity: 0,
+            duration: 0.9,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: panel, start: 'top 88%' },
+          });
+        });
+      });
+
+      // Magnetic CTAs
+      mm.add(`${MQ.hoverFine} and ${MQ.motionOK}`, () => {
+        const buttons = gsap.utils.toArray<HTMLElement>('.eco-magnetic-btn');
+        const cleanups = buttons.map((btn) => {
+          const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power2.out' });
+          const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power2.out' });
+          const onMove = contextSafe!((e: MouseEvent) => {
+            const rect = btn.getBoundingClientRect();
+            xTo((e.clientX - rect.left - rect.width / 2) * 0.25);
+            yTo((e.clientY - rect.top - rect.height / 2) * 0.25);
+          });
+          const onLeave = contextSafe!(() => {
+            xTo(0);
+            yTo(0);
+          });
+          btn.addEventListener('mousemove', onMove);
+          btn.addEventListener('mouseleave', onLeave);
+          return () => {
+            btn.removeEventListener('mousemove', onMove);
+            btn.removeEventListener('mouseleave', onLeave);
+          };
+        });
+        return () => cleanups.forEach((fn) => fn());
       });
     },
-    { scope: containerRef }
+    { scope: rootRef }
   );
 
-  const handleMouseEnter = () => {
-    isHoveredRef.current = true;
-    if (progressTweenRef.current) {
-      progressTweenRef.current.pause();
+  const jumpToChapter = (idx: number) => {
+    const st = stRef.current;
+    if (st) {
+      const targetY = st.start + (st.end - st.start) * (idx / (total - 1));
+      gsap.to(window, {
+        duration: 1.0,
+        scrollTo: { y: targetY },
+        ease: 'power3.inOut',
+      });
+      return;
+    }
+
+    const panels = rootRef.current?.querySelectorAll<HTMLElement>('.eco-panel');
+    const targetPanel = panels?.[idx];
+    if (targetPanel) {
+      targetPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   };
-
-  const handleMouseLeave = () => {
-    isHoveredRef.current = false;
-    if (progressTweenRef.current) {
-      progressTweenRef.current.resume();
-    }
-  };
-
-  const slideLabel = String(currentIndex + 1).padStart(2, '0');
-  const totalLabel = String(SLIDES.length).padStart(2, '0');
 
   return (
-    <div
-      ref={containerRef}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className="relative h-[440px] sm:h-[500px] md:h-[560px] overflow-hidden rounded-3xl shadow-xl border border-gray-200/80 bg-gray-900 group"
+    <section
+      id="ecosystem"
+      ref={rootRef}
+      style={{ backgroundColor: SLIDES[0].tint }}
+      className="relative w-full scroll-mt-28 overflow-hidden text-white"
     >
-      {SLIDES.map((slide, index) => {
-        const isActive = index === currentIndex;
-        return (
-          <div
-            key={slide.id}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-            }`}
-          >
-            <img
-              src={slide.image}
-              alt={slide.caption}
-              className={`w-full h-full object-cover select-none ${
-                isActive ? 'banner-slide-active-img' : ''
-              }`}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-900/60 to-black/30" />
-            <div className="absolute inset-0 bg-gradient-to-r from-gray-950/80 via-gray-950/40 to-transparent" />
-          </div>
-        );
-      })}
+      <div className="eco-pin relative lg:flex lg:h-screen lg:flex-col lg:justify-center lg:overflow-hidden">
+        <ContourPattern className="hidden text-white/[0.06] lg:block" seed={11} rings={12} />
+        <div className="pointer-events-none absolute -left-36 top-16 h-[28rem] w-[28rem] rounded-full bg-exp-teal/25 blur-[130px]" />
+        <div className="pointer-events-none absolute -right-32 bottom-10 h-[26rem] w-[26rem] rounded-full bg-exp-sun/12 blur-[130px]" />
 
-      <div className="relative z-20 h-full flex flex-col justify-end p-5 sm:p-10 md:p-14 max-w-3xl pb-14 sm:pb-16">
-        <div className="banner-slide-tag inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[#FFD26E] text-[11px] sm:text-xs font-bold mb-2.5 sm:mb-4 shadow-sm w-fit">
-          <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#FFD26E]" />
-          <span>{currentSlide.tag}</span>
-          <span className="text-white/40">•</span>
-          <span className="text-white font-medium flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-[#2BB0BB]" /> {currentSlide.district}
-          </span>
-        </div>
+        {/* Header + Desktop Scroll Progress + Interactive Chapter Pills */}
+        <div className="eco-head relative z-10 mx-auto w-[min(1320px,92%)] pb-6 pt-20 lg:pb-5 lg:pt-28">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <BrandPill tone="sun" className="mb-3">
+                <Sparkles className="h-3.5 w-3.5" />
+                Tourism Belongs to the People
+              </BrandPill>
+              <h2 className="eco-main-title font-heading text-[clamp(2rem,4vw,3.4rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-white">
+                How TripHavenCo <span className="text-exp-sun">ecosystem</span> works
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-white/75">
+                Verified hosts, verified experiences and a local Area Tourism Promoter always nearby.
+              </p>
+            </div>
 
-        <h3 className="banner-slide-title text-xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold font-heading text-white tracking-tight leading-[1.15] mb-2 sm:mb-3">
-          {currentSlide.caption}
-        </h3>
-
-        <p className="banner-slide-desc text-xs sm:text-base md:text-lg text-white/90 leading-relaxed mb-4 sm:mb-6 font-light max-w-2xl line-clamp-2 sm:line-clamp-none">
-          {currentSlide.description}
-        </p>
-
-        <div className="banner-slide-cta flex flex-wrap items-center gap-3 sm:gap-4">
-          <Button
-            onClick={() => navigate(currentSlide.ctaPath)}
-            className="magnetic-btn px-4 py-3 sm:px-6 sm:py-5 rounded-xl bg-gradient-to-r from-[#2BB0BB] to-[#1A8491] hover:from-[#1A8491] hover:to-[#146b76] text-white font-bold text-xs sm:text-sm shadow-lg hover:shadow-teal-500/20 transition-all flex items-center gap-2 group/btn"
-          >
-            <span>{currentSlide.ctaLabel}</span>
-            <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-          </Button>
-
-          <span className="text-xs text-white/70 hidden sm:inline-block">
-            {currentSlide.highlight}
-          </span>
-        </div>
-      </div>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Previous Slide"
-        className="magnetic-btn absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/30 sm:bg-white/20 hover:bg-white/40 text-white backdrop-blur-md border border-white/30 shadow-lg opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity"
-        onClick={goToPrev}
-      >
-        <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
-      </Button>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Next Slide"
-        className="magnetic-btn absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/30 sm:bg-white/20 hover:bg-white/40 text-white backdrop-blur-md border border-white/30 shadow-lg opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity"
-        onClick={goToNext}
-      >
-        <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
-      </Button>
-
-      <div className="absolute bottom-0 left-0 right-0 z-30">
-        <div className="w-full h-1 bg-white/20">
-          <div
-            ref={progressBarRef}
-            className="h-full bg-gradient-to-r from-[#FFD26E] to-[#2BB0BB]"
-          />
-        </div>
-
-        <div className="flex items-center justify-between px-6 sm:px-10 py-3 bg-gradient-to-t from-black/80 to-transparent">
-          <div className="flex items-center gap-2">
-            {SLIDES.map((slide, idx) => (
-              <button
-                key={slide.id}
-                type="button"
-                onClick={() => goToSlide(idx)}
-                className={`transition-all duration-300 rounded-full h-2 ${
-                  idx === currentIndex
-                    ? 'w-10 bg-[#FFD26E]'
-                    : 'w-2 bg-white/40 hover:bg-white/70'
-                }`}
-                title={slide.caption}
-                aria-label={`Slide ${idx + 1}: ${slide.caption}`}
-              />
-            ))}
+            <div className="hidden min-w-[230px] lg:block">
+              <p className="mb-2 text-right font-heading text-sm">
+                <span className="eco-index text-2xl font-extrabold text-exp-sun">
+                  {String(activeIndex + 1).padStart(2, '0')}
+                </span>
+                <span className="text-white/40"> / {String(total).padStart(2, '0')}</span>
+              </p>
+              <div className="h-px w-full bg-white/15">
+                <div className="eco-progress h-px w-full origin-left scale-x-0 bg-exp-sun" />
+              </div>
+              <p className="mt-2 text-right text-[11px] uppercase tracking-[0.24em] text-white/45">
+                Scroll to journey →
+              </p>
+            </div>
           </div>
 
-          <span className="text-xs font-semibold text-white/70 tabular-nums">
-            {slideLabel} / {totalLabel}
-          </span>
+          {/* Clickable Chapter Rail */}
+          <div className="mt-4 hidden gap-1.5 overflow-x-auto pb-1 scrollbar-hide lg:flex">
+            {SLIDES.map((slide, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => jumpToChapter(idx)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-all duration-300 ${
+                    isActive
+                      ? 'border-exp-sun bg-exp-sun text-exp-ink shadow'
+                      : 'border-white/15 bg-white/[0.06] text-white/70 hover:border-white/35 hover:text-white'
+                  }`}
+                >
+                  <span className={isActive ? 'text-exp-ink font-bold' : 'text-exp-sun font-bold'}>
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className="whitespace-nowrap">{slide.tag}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Horizontal Scrollytelling Track on Desktop / Vertical Stack on Mobile */}
+        <div className="eco-track relative z-10 flex flex-col gap-12 px-[4vw] pb-20 lg:w-max lg:flex-row lg:gap-[4vw] lg:pb-0">
+          {SLIDES.map((slide, i) => (
+            <article
+              key={slide.id}
+              data-tint={slide.tint}
+              className="eco-panel grid w-full items-center gap-7 rounded-[2rem] border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm sm:p-6 lg:h-[min(56vh,540px)] lg:w-[min(1060px,80vw)] lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+            >
+              {/* Photo Frame with Opposing Parallax */}
+              <div className="relative h-[54vw] max-h-[420px] overflow-hidden rounded-[1.75rem] bg-black/30 shadow-2xl sm:h-[42vw] lg:h-full lg:max-h-none">
+                <div className="eco-photo absolute inset-y-0 -left-[14%] w-[128%]">
+                  <img
+                    src={slide.image}
+                    alt={slide.caption}
+                    className="h-full w-full object-cover select-none"
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    draggable={false}
+                  />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <span className="absolute bottom-5 left-5 inline-flex items-center gap-1.5 rounded-full bg-exp-sun px-3.5 py-1 text-xs font-bold text-exp-ink shadow-lg">
+                  <MapPin className="h-3.5 w-3.5" />
+                  {slide.district}
+                </span>
+              </div>
+
+              {/* Narrative Column */}
+              <div className="relative">
+                <span
+                  className="eco-reveal pointer-events-none absolute -top-12 right-0 select-none font-heading text-[6.5rem] font-extrabold leading-none text-transparent lg:-top-20 lg:text-[9rem]"
+                  style={{ WebkitTextStroke: '1.5px rgba(43,176,187,0.32)' }}
+                  aria-hidden
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+
+                <p className="eco-reveal mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 font-heading text-xs font-semibold text-exp-sun backdrop-blur">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {slide.tag}
+                </p>
+
+                <h3 className="eco-reveal font-heading text-[clamp(1.65rem,3vw,2.75rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-white">
+                  {slide.caption}
+                </h3>
+
+                <p className="eco-reveal mt-3.5 text-sm leading-relaxed text-white/75 sm:text-base">
+                  {slide.description}
+                </p>
+
+                <div className="eco-reveal mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5">
+                  <span className="text-xs font-medium text-white/60">
+                    {slide.highlight}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(slide.ctaPath)}
+                    className="eco-magnetic-btn group inline-flex items-center gap-2 rounded-full bg-exp-teal px-5 py-2.5 text-xs font-bold text-exp-ink shadow-lg transition-colors duration-300 hover:bg-exp-sun sm:text-sm"
+                  >
+                    <span>{slide.ctaLabel}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+          <div className="hidden w-[6vw] shrink-0 lg:block" aria-hidden />
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 
