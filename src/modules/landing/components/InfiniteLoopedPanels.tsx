@@ -65,24 +65,26 @@ export const InfiniteLoopedPanels = () => {
         loopTween.totalTime(loopTween.duration() * 500);
         tweenRef.current = loopTween;
 
-        // Velocity-reactive ribbon speed
-        ScrollTrigger.create({
-          trigger: containerRef.current,
-          start: 'top bottom',
-          end: 'bottom top',
-          onUpdate: (self) => {
-            if (!tweenRef.current || isHoveredRef.current || isPausedRef.current) return;
-            const boost = gsap.utils.clamp(1, 5.5, 1 + Math.abs(self.getVelocity()) / 400);
-            const dir = self.direction || 1;
-            gsap.to(tweenRef.current, { timeScale: boost * dir, duration: 0.25, overwrite: 'auto' });
-            gsap.to(tweenRef.current, {
-              timeScale: dir,
-              duration: 1.1,
-              delay: 0.2,
-              ease: 'power2.out',
-            });
-          },
-        });
+        // Velocity-reactive ribbon speed (desktop only to keep mobile touch scroll light)
+        if (window.matchMedia(MQ.desktop).matches) {
+          ScrollTrigger.create({
+            trigger: containerRef.current,
+            start: 'top bottom',
+            end: 'bottom top',
+            onUpdate: (self) => {
+              if (!tweenRef.current || isHoveredRef.current || isPausedRef.current) return;
+              const boost = gsap.utils.clamp(1, 5.5, 1 + Math.abs(self.getVelocity()) / 400);
+              const dir = self.direction || 1;
+              gsap.to(tweenRef.current, { timeScale: boost * dir, duration: 0.25, overwrite: 'auto' });
+              gsap.to(tweenRef.current, {
+                timeScale: dir,
+                duration: 1.1,
+                delay: 0.2,
+                ease: 'power2.out',
+              });
+            },
+          });
+        }
       });
     },
     { scope: containerRef, dependencies: [duplicatedList.length, destinations.length, loopCopies] }
@@ -122,8 +124,8 @@ export const InfiniteLoopedPanels = () => {
       className="relative w-full overflow-hidden bg-exp-cream py-20 text-exp-ink md:py-24"
     >
       <ContourPattern className="text-exp-gold/25" seed={2} rings={10} />
-      <div className="pointer-events-none absolute -left-32 top-0 h-[26rem] w-[26rem] rounded-full bg-exp-teal/15 blur-[110px]" />
-      <div className="pointer-events-none absolute -right-32 bottom-0 h-[24rem] w-[24rem] rounded-full bg-exp-sun/35 blur-[110px]" />
+      <div className="pointer-events-none absolute -left-32 top-0 hidden h-[26rem] w-[26rem] rounded-full bg-exp-teal/15 blur-[110px] md:block" />
+      <div className="pointer-events-none absolute -right-32 bottom-0 hidden h-[24rem] w-[24rem] rounded-full bg-exp-sun/35 blur-[110px] md:block" />
 
       <div className="relative mx-auto mb-10 flex w-[min(1280px,92%)] flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>

@@ -84,7 +84,7 @@ export const TrustRecognitionSection = () => {
       className="gsap-cert-section relative w-full overflow-hidden bg-[#14181F] py-16 text-white md:py-24"
     >
       <ContourPattern className="text-white/[0.04]" seed={25} rings={10} />
-      <div className="pointer-events-none absolute left-1/2 top-0 h-[22rem] w-[42rem] -translate-x-1/2 rounded-full bg-exp-teal/15 blur-[130px]" />
+      <div className="pointer-events-none absolute left-1/2 top-0 hidden h-[22rem] w-[42rem] -translate-x-1/2 rounded-full bg-exp-teal/15 blur-[130px] md:block" />
 
       <div className="relative mx-auto w-[min(1280px,92%)]">
         <div className="gsap-trust-header mx-auto mb-10 max-w-2xl text-center">

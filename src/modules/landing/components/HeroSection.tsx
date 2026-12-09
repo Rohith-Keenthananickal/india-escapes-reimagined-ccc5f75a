@@ -70,7 +70,7 @@ export const HeroSection = () => {
       gsap.set(captions[0], { autoAlpha: 1, y: 0 });
       gsap.set(bars, { scaleX: 0 });
 
-      const scheduleNext = contextSafe!((idx: number) => {
+      const scheduleNext = (idx: number) => {
         nextTimerRef.current?.kill();
         barTweenRef.current?.kill();
         kenBurnsTweenRef.current?.kill();
@@ -106,9 +106,9 @@ export const HeroSection = () => {
             transitionTo((slideIndexRef.current + 1) % slides.length);
           });
         }
-      });
+      };
 
-      const transitionTo = contextSafe!((targetIdx: number) => {
+      const transitionTo = (targetIdx: number) => {
         const prev = slideIndexRef.current;
         if (targetIdx === prev) return;
         slideIndexRef.current = targetIdx;
@@ -143,9 +143,9 @@ export const HeroSection = () => {
         }
 
         scheduleNext(targetIdx);
-      });
+      };
 
-      goToSlideRef.current = transitionTo;
+      goToSlideRef.current = contextSafe!(transitionTo);
       togglePauseRef.current = contextSafe!(() => {
         const nextPaused = !isPausedRef.current;
         isPausedRef.current = nextPaused;
@@ -171,19 +171,8 @@ export const HeroSection = () => {
       mm.add(MQ.motionOK, () => {
         const intro = gsap.timeline({ defaults: { ease: CURATED_EASE } });
 
-        intro.from('.l-hero-media', { scale: 1.22, duration: 2.0, ease: 'power3.out' }, 0);
-        intro.from('.l-hero-veil', { autoAlpha: 1, duration: 1.3, ease: 'power2.out' }, 0);
-
-        gsap.to('.l-hero-glow', {
-          scale: 1.24,
-          xPercent: 10,
-          yPercent: -8,
-          duration: 7.5,
-          ease: 'sine.inOut',
-          yoyo: true,
-          repeat: -1,
-          stagger: 2.2,
-        });
+        intro.from('.l-hero-media', { scale: 1.18, duration: 1.8, ease: 'power3.out' }, 0);
+        intro.from('.l-hero-veil', { autoAlpha: 1, duration: 1.2, ease: 'power2.out' }, 0);
 
         SplitText.create('.l-hero-title', {
           type: 'lines,words',
@@ -210,8 +199,10 @@ export const HeroSection = () => {
         intro
           .from('.l-hero-eyebrow', { y: 18, opacity: 0, duration: 0.85 }, 0.3)
           .from('.l-hero-sub', { y: 24, opacity: 0, duration: 0.95 }, 0.6)
-          .from('.l-hero-safety', { y: 16, opacity: 0, scale: 0.96, duration: 0.8 }, 0.78)
-          .from(
+          .from('.l-hero-safety', { y: 16, opacity: 0, scale: 0.96, duration: 0.8 }, 0.78);
+
+        if (root.current?.querySelector('.l-hero-tags > *')) {
+          intro.from(
             '.l-hero-tags > *',
             {
               y: 16,
@@ -221,12 +212,27 @@ export const HeroSection = () => {
               clearProps: 'transform,opacity',
             },
             0.9
-          )
-          .from('.l-hero-meta > *', { y: 14, opacity: 0, stagger: 0.08, duration: 0.85 }, 1.05);
+          );
+        }
+
+        intro.from('.l-hero-meta > *', { y: 14, opacity: 0, stagger: 0.08, duration: 0.85 }, 1.05);
 
         scheduleNext(0);
+      });
 
-        // Scroll-out depth parallax (keeps visibility intact so scrolling back is seamless)
+      // Desktop-only scroll parallax & ambient glow drift (keeps mobile touch scroll 60fps)
+      mm.add(`${MQ.desktop} and ${MQ.motionOK}`, () => {
+        gsap.to('.l-hero-glow', {
+          scale: 1.24,
+          xPercent: 10,
+          yPercent: -8,
+          duration: 7.5,
+          ease: 'sine.inOut',
+          yoyo: true,
+          repeat: -1,
+          stagger: 2.2,
+        });
+
         gsap
           .timeline({
             scrollTrigger: {
@@ -292,6 +298,7 @@ export const HeroSection = () => {
                 alt={slide.caption}
                 className="h-full w-full object-cover"
                 loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding="async"
                 draggable={false}
               />
             </div>
@@ -302,8 +309,8 @@ export const HeroSection = () => {
       {/* Editorial Gradients & Ambient Brand Glows */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-exp-ink via-exp-ink/50 to-exp-night/55" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-exp-night/80 via-exp-night/25 to-transparent" />
-      <div className="l-hero-glow pointer-events-none absolute -bottom-44 -left-32 h-[32rem] w-[32rem] rounded-full bg-exp-teal/30 blur-[130px]" />
-      <div className="l-hero-glow pointer-events-none absolute -right-24 top-1/4 h-[26rem] w-[26rem] rounded-full bg-exp-sun/15 blur-[120px]" />
+      <div className="l-hero-glow pointer-events-none absolute -bottom-44 -left-32 hidden h-[32rem] w-[32rem] rounded-full bg-exp-teal/30 blur-[130px] md:block" />
+      <div className="l-hero-glow pointer-events-none absolute -right-24 top-1/4 hidden h-[26rem] w-[26rem] rounded-full bg-exp-sun/15 blur-[120px] md:block" />
       <div className="l-hero-veil-scroll pointer-events-none absolute inset-0 bg-exp-ink opacity-0" />
       <div className="l-hero-veil pointer-events-none absolute inset-0 bg-exp-ink opacity-0" />
 
@@ -332,7 +339,7 @@ export const HeroSection = () => {
         </div>
 
         {/* Popular Destinations Chips */}
-        <div className="l-hero-tags mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-2 lg:justify-start">
+        {/* <div className="l-hero-tags mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-2 lg:justify-start">
           <span className="mr-1 text-[11px] font-medium uppercase tracking-[0.16em] text-white/55">
             Popular destinations:
           </span>
@@ -349,7 +356,7 @@ export const HeroSection = () => {
               <span>{dest.name}</span>
             </button>
           ))}
-        </div>
+        </div> */}
 
         {/* Editorial Scroll Cue */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">

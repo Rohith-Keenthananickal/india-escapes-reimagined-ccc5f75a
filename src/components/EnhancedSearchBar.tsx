@@ -130,31 +130,40 @@ export default function EnhancedSearchBar({
   const [isCompact, setIsCompact] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
 
-  // GSAP entrance + ScrollTrigger dock/morph animation (scoped to shellRef)
+  const isFirstDockRenderRef = useRef(true);
+
+  // GSAP entrance + ScrollTrigger dock/morph state (scoped to shellRef)
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // 1. Creative float-in entrance for the search bar and its segments
-        gsap.from(".search-bar-inner", {
-          y: -18,
-          opacity: 0,
-          scale: 0.96,
-          duration: 0.8,
-          ease: "expo.out",
-          clearProps: "transform,opacity",
-        });
+        // 1. Creative float-in entrance when the full search bar is mounted (desktop; mobile renders immediately to avoid backdrop-blur input compositing glitches)
+        const inner = shellRef.current?.querySelector(".search-bar-inner");
+        const segments = shellRef.current?.querySelectorAll(".search-segment");
 
-        gsap.from(".search-segment", {
-          y: 8,
-          opacity: 0,
-          duration: 0.55,
-          stagger: 0.055,
-          ease: "power3.out",
-          delay: 0.14,
-          clearProps: "transform,opacity",
-        });
+        if (inner && window.innerWidth >= 768) {
+          gsap.from(inner, {
+            y: -18,
+            opacity: 0,
+            scale: 0.96,
+            duration: 0.8,
+            ease: "expo.out",
+            clearProps: "transform,opacity",
+          });
+        }
+
+        if (segments && segments.length > 0 && window.innerWidth >= 768) {
+          gsap.from(segments, {
+            y: 8,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.055,
+            ease: "power3.out",
+            delay: 0.14,
+            clearProps: "transform,opacity",
+          });
+        }
 
         // 2. ScrollTrigger morph when floating over hero -> compact Dynamic Capsule below navbar
         if (adaptiveSticky) {
@@ -165,33 +174,11 @@ export default function EnhancedSearchBar({
               setIsDocked(true);
               setIsExpandedInDock(false);
               setIsCompact(true);
-              requestAnimationFrame(() => {
-                gsap
-                  .timeline()
-                  .fromTo(
-                    ".search-capsule",
-                    { scale: 1.12, y: -6, opacity: 0.7 },
-                    { scale: 1, y: 0, opacity: 1, duration: 0.48, ease: "back.out(1.6)", clearProps: "transform" }
-                  )
-                  .fromTo(
-                    ".search-sheen",
-                    { xPercent: -120, opacity: 0.9 },
-                    { xPercent: 240, opacity: 0, duration: 0.85, ease: "power2.inOut" },
-                    0.06
-                  );
-              });
             },
             onLeaveBack: () => {
               setIsDocked(false);
               setIsExpandedInDock(false);
               setIsCompact(false);
-              requestAnimationFrame(() => {
-                gsap.fromTo(
-                  ".search-bar-inner",
-                  { scale: 0.94, y: -6 },
-                  { scale: 1, y: 0, duration: 0.45, ease: "expo.out", clearProps: "transform" }
-                );
-              });
             },
           });
         }
@@ -218,6 +205,49 @@ export default function EnhancedSearchBar({
       });
     },
     { scope: shellRef, dependencies: [adaptiveSticky] }
+  );
+
+  // Animate capsule <-> full bar after React commits the DOM for showCollapsedCapsule
+  useGSAP(
+    () => {
+      if (!adaptiveSticky) return;
+      if (isFirstDockRenderRef.current) {
+        isFirstDockRenderRef.current = false;
+        return;
+      }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      if (showCollapsedCapsule) {
+        const capsule = shellRef.current?.querySelector(".search-capsule");
+        const sheen = shellRef.current?.querySelector(".search-sheen");
+        if (!capsule) return;
+
+        const tl = gsap.timeline();
+        tl.fromTo(
+          capsule,
+          { scale: 1.12, y: -6, opacity: 0.7 },
+          { scale: 1, y: 0, opacity: 1, duration: 0.48, ease: "back.out(1.6)", clearProps: "transform" }
+        );
+        if (sheen) {
+          tl.fromTo(
+            sheen,
+            { xPercent: -120, opacity: 0.9 },
+            { xPercent: 240, opacity: 0, duration: 0.85, ease: "power2.inOut" },
+            0.06
+          );
+        }
+      } else if (window.innerWidth >= 768) {
+        const inner = shellRef.current?.querySelector(".search-bar-inner");
+        if (inner) {
+          gsap.fromTo(
+            inner,
+            { scale: 0.94, y: -6 },
+            { scale: 1, y: 0, duration: 0.45, ease: "expo.out", clearProps: "transform" }
+          );
+        }
+      }
+    },
+    { scope: shellRef, dependencies: [showCollapsedCapsule, adaptiveSticky] }
   );
 
   // Collapse expanded docked bar on Escape or outside click (when filter modals aren't open)
@@ -506,8 +536,8 @@ export default function EnhancedSearchBar({
     : "text-slate-800 placeholder:text-slate-400";
   const dividerClass = isDark ? "bg-white/15" : "bg-slate-900/10";
   const mobileFieldSurface = isDark
-    ? "bg-white/[0.08] border border-white/15 hover:bg-white/[0.12]"
-    : "bg-white/65 border border-white/80 ring-1 ring-slate-900/[0.04] hover:bg-white/85";
+    ? "bg-slate-950/45 border border-white/25 hover:bg-slate-950/55"
+    : "bg-white/90 border border-slate-200/80 ring-1 ring-slate-900/[0.05] hover:bg-white";
   const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BB0BB] focus-visible:ring-offset-1";
 
@@ -584,7 +614,7 @@ export default function EnhancedSearchBar({
             </div>
           </div>
         ) : (
-        <div className="search-bar-inner relative w-full max-w-4xl origin-top will-change-transform">
+        <div className="search-bar-inner relative w-full max-w-4xl origin-top">
           {/* Mobile Search Card (< 768px) */}
           <div
             className={`flex md:hidden flex-col rounded-3xl w-full space-y-2.5 transition-all duration-300 ${shellSurface} ${
@@ -593,7 +623,7 @@ export default function EnhancedSearchBar({
           >
             {/* Destination Input Row */}
             <div
-              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl transition-colors duration-200 ${mobileFieldSurface}`}
+              className={`relative z-10 isolate [transform:translateZ(0)] flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl transition-colors duration-200 ${mobileFieldSurface}`}
             >
               <Search className={`w-4 h-4 shrink-0 ${isDark ? "text-[#FFD26E]" : "text-[#2BB0BB]"}`} />
               <input

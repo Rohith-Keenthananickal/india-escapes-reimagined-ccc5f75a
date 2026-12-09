@@ -133,8 +133,8 @@ export const HomestayDiscoverySection = () => {
       className="relative w-full overflow-hidden bg-exp-mist py-20 text-exp-ink md:py-28"
     >
       <ContourPattern className="text-exp-teal/[0.1]" seed={8} rings={10} />
-      <div className="pointer-events-none absolute -left-36 top-16 h-[26rem] w-[26rem] rounded-full bg-exp-teal/10 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-36 bottom-12 h-[24rem] w-[24rem] rounded-full bg-exp-sun/20 blur-[120px]" />
+      <div className="pointer-events-none absolute -left-36 top-16 hidden h-[26rem] w-[26rem] rounded-full bg-exp-teal/10 blur-[120px] md:block" />
+      <div className="pointer-events-none absolute -right-36 bottom-12 hidden h-[24rem] w-[24rem] rounded-full bg-exp-sun/20 blur-[120px] md:block" />
 
       <div className="relative mx-auto w-[min(1280px,92%)]">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">

@@ -78,8 +78,8 @@ export const ExperienceShowcaseSection = () => {
       className="relative overflow-hidden bg-gradient-to-br from-exp-deep via-[#156771] to-exp-night py-20 text-white md:py-28"
     >
       <ContourPattern className="text-white/[0.07]" seed={7} rings={11} />
-      <div className="pointer-events-none absolute -left-40 top-10 h-[28rem] w-[28rem] rounded-full bg-exp-teal/30 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-40 bottom-0 h-[24rem] w-[24rem] rounded-full bg-exp-sun/15 blur-[120px]" />
+      <div className="pointer-events-none absolute -left-40 top-10 hidden h-[28rem] w-[28rem] rounded-full bg-exp-teal/30 blur-[120px] md:block" />
+      <div className="pointer-events-none absolute -right-40 bottom-0 hidden h-[24rem] w-[24rem] rounded-full bg-exp-sun/15 blur-[120px] md:block" />
 
       <div className="relative mx-auto w-[min(1280px,92%)]">
         <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">

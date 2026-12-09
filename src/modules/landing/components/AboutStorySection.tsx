@@ -33,8 +33,8 @@ export const AboutStorySection = () => {
     () => {
       const mm = gsap.matchMedia();
 
-      mm.add(MQ.motionOK, () => {
-        // Clip-path window reveal + opposing scroll parallax on the photo
+      // Desktop: scroll-scrubbed clip-path window reveal + opposing photo parallax
+      mm.add(`${MQ.desktop} and ${MQ.motionOK}`, () => {
         gsap.fromTo(
           '.about-frame',
           { clipPath: 'inset(14% 12% 14% 12% round 2rem)' },
@@ -65,6 +65,20 @@ export const AboutStorySection = () => {
             },
           }
         );
+      });
+
+      // Mobile: lightweight compositor-only frame entrance
+      mm.add(`${MQ.mobile} and ${MQ.motionOK}`, () => {
+        gsap.from('.about-frame', {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '.about-frame', start: 'top 88%', once: true },
+        });
+      });
+
+      mm.add(MQ.motionOK, () => {
 
         // 3D character flip title
         SplitText.create('.about-title', {
@@ -133,8 +147,8 @@ export const AboutStorySection = () => {
       className="relative overflow-hidden bg-exp-cream py-24 text-exp-ink md:py-32"
     >
       <ContourPattern className="text-exp-gold/20" seed={4} rings={10} />
-      <div className="pointer-events-none absolute -right-40 -top-40 h-[30rem] w-[30rem] rounded-full bg-exp-sun/35 blur-[110px]" />
-      <div className="pointer-events-none absolute -bottom-44 left-1/3 h-[28rem] w-[28rem] rounded-full bg-exp-teal/15 blur-[110px]" />
+      <div className="pointer-events-none absolute -right-40 -top-40 hidden h-[30rem] w-[30rem] rounded-full bg-exp-sun/35 blur-[110px] md:block" />
+      <div className="pointer-events-none absolute -bottom-44 left-1/3 hidden h-[28rem] w-[28rem] rounded-full bg-exp-teal/15 blur-[110px] md:block" />
 
       <div className="relative mx-auto grid w-[min(1280px,92%)] items-center gap-14 lg:grid-cols-[1.02fr_1fr] lg:gap-20">
         {/* Left Clipped Visual Stage + Rotating Brand Stamp */}

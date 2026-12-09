@@ -83,7 +83,7 @@ export const ContourPattern = ({
     <svg
       viewBox="0 0 1000 600"
       preserveAspectRatio="xMidYMid slice"
-      className={cn('pointer-events-none absolute inset-0 h-full w-full', className)}
+      className={cn('pointer-events-none absolute inset-0 hidden h-full w-full md:block', className)}
       aria-hidden
     >
       {paths.map((d, i) => (

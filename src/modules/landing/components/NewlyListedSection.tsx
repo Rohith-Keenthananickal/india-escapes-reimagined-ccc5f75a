@@ -105,7 +105,7 @@ export const NewlyListedSection = () => {
       className="relative overflow-hidden bg-exp-cream py-20 text-exp-ink md:py-28"
     >
       <ContourPattern className="text-exp-teal/[0.11]" seed={12} rings={10} />
-      <div className="pointer-events-none absolute -right-32 top-0 h-[26rem] w-[26rem] rounded-full bg-exp-sun/30 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-32 top-0 hidden h-[26rem] w-[26rem] rounded-full bg-exp-sun/30 blur-[120px] md:block" />
 
       <div className="relative mx-auto w-[min(1280px,92%)]">
         <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">

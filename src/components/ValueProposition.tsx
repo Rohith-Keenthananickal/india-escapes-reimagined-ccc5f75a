@@ -130,21 +130,23 @@ const ValueProposition = () => {
             }),
         });
 
-        // Scroll-scrubbed clip-path window reveal on UN SDG banner
-        gsap.fromTo(
-          '.sdg-banner',
-          { clipPath: 'inset(7% 3% 7% 3% round 2rem)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0% round 2rem)',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '.sdg-banner',
-              start: 'top 90%',
-              end: 'center 60%',
-              scrub: 1,
-            },
-          }
-        );
+        // Scroll-scrubbed clip-path window reveal on UN SDG banner (desktop only)
+        if (window.matchMedia(MQ.desktop).matches) {
+          gsap.fromTo(
+            '.sdg-banner',
+            { clipPath: 'inset(7% 3% 7% 3% round 2rem)' },
+            {
+              clipPath: 'inset(0% 0% 0% 0% round 2rem)',
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '.sdg-banner',
+                start: 'top 90%',
+                end: 'center 60%',
+                scrub: 1,
+              },
+            }
+          );
+        }
 
         // Velocity-reactive UN SDG marquee
         const track = sdgTrackRef.current;
@@ -157,22 +159,24 @@ const ValueProposition = () => {
           });
           sdgLoop.totalTime(sdgLoop.duration() * 500);
 
-          ScrollTrigger.create({
-            trigger: '.sdg-banner',
-            start: 'top bottom',
-            end: 'bottom top',
-            onUpdate: (self) => {
-              const boost = gsap.utils.clamp(1, 6, 1 + Math.abs(self.getVelocity()) / 360);
-              const dir = self.direction || 1;
-              gsap.to(sdgLoop, { timeScale: boost * dir, duration: 0.2, overwrite: 'auto' });
-              gsap.to(sdgLoop, {
-                timeScale: dir,
-                duration: 1.1,
-                delay: 0.25,
-                ease: 'power2.out',
-              });
-            },
-          });
+          if (window.matchMedia(MQ.desktop).matches) {
+            ScrollTrigger.create({
+              trigger: '.sdg-banner',
+              start: 'top bottom',
+              end: 'bottom top',
+              onUpdate: (self) => {
+                const boost = gsap.utils.clamp(1, 6, 1 + Math.abs(self.getVelocity()) / 360);
+                const dir = self.direction || 1;
+                gsap.to(sdgLoop, { timeScale: boost * dir, duration: 0.2, overwrite: 'auto' });
+                gsap.to(sdgLoop, {
+                  timeScale: dir,
+                  duration: 1.1,
+                  delay: 0.25,
+                  ease: 'power2.out',
+                });
+              },
+            });
+          }
         }
       });
 
@@ -300,7 +304,7 @@ const ValueProposition = () => {
         {/* UN 9 Sustainable Development Goals Banner */}
         <div className="sdg-banner relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-exp-night via-exp-deep to-[#0D3C42] p-6 text-white shadow-2xl sm:p-10 md:p-12">
           <ContourPattern className="text-white/[0.06]" seed={21} rings={8} />
-          <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-exp-sun/15 blur-3xl" />
+          <div className="pointer-events-none absolute -right-20 -top-20 hidden h-80 w-80 rounded-full bg-exp-sun/15 blur-3xl md:block" />
 
           <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="text-left lg:col-span-5">

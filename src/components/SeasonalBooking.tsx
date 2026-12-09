@@ -195,8 +195,8 @@ export const SeasonalBooking = () => {
       className="relative overflow-hidden border-y border-black/5 py-20 text-exp-ink md:py-28"
     >
       <ContourPattern className="text-exp-teal/[0.1]" seed={15} rings={10} />
-      <div className="pointer-events-none absolute -left-36 top-0 h-[26rem] w-[26rem] rounded-full bg-exp-sun/25 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-36 bottom-0 h-[26rem] w-[26rem] rounded-full bg-exp-teal/15 blur-[120px]" />
+      <div className="pointer-events-none absolute -left-36 top-0 hidden h-[26rem] w-[26rem] rounded-full bg-exp-sun/25 blur-[120px] md:block" />
+      <div className="pointer-events-none absolute -right-36 bottom-0 hidden h-[26rem] w-[26rem] rounded-full bg-exp-teal/15 blur-[120px] md:block" />
 
       <div className="relative mx-auto w-[min(1280px,92%)]">
         <div className="mx-auto mb-10 max-w-2xl text-center">

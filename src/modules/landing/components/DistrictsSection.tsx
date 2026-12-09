@@ -109,8 +109,8 @@ export const DistrictsSection = () => {
       className="relative overflow-hidden bg-exp-ink py-20 text-white md:py-28"
     >
       <ContourPattern className="text-white/[0.05]" seed={14} rings={12} />
-      <div className="pointer-events-none absolute -left-40 top-10 h-[30rem] w-[30rem] rounded-full bg-exp-teal/20 blur-[130px]" />
-      <div className="pointer-events-none absolute -right-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-exp-sun/10 blur-[130px]" />
+      <div className="pointer-events-none absolute -left-40 top-10 hidden h-[30rem] w-[30rem] rounded-full bg-exp-teal/20 blur-[130px] md:block" />
+      <div className="pointer-events-none absolute -right-40 bottom-0 hidden h-[28rem] w-[28rem] rounded-full bg-exp-sun/10 blur-[130px] md:block" />
 
       <div className="relative mx-auto w-[min(1280px,92%)]">
         <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">

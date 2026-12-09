@@ -141,22 +141,24 @@ export const AnimatedStats = () => {
         a.totalTime(a.duration() * 500);
         b.totalTime(b.duration() * 500);
 
-        ScrollTrigger.create({
-          trigger: containerRef.current,
-          start: 'top bottom',
-          end: 'bottom top',
-          onUpdate: (self) => {
-            const boost = gsap.utils.clamp(1, 7, 1 + Math.abs(self.getVelocity()) / 320);
-            const dir = self.direction || 1;
-            gsap.to([a, b], { timeScale: boost * dir, duration: 0.2, overwrite: 'auto' });
-            gsap.to([a, b], {
-              timeScale: dir,
-              duration: 1.2,
-              delay: 0.25,
-              ease: 'power2.out',
-            });
-          },
-        });
+        if (window.matchMedia(MQ.desktop).matches) {
+          ScrollTrigger.create({
+            trigger: containerRef.current,
+            start: 'top bottom',
+            end: 'bottom top',
+            onUpdate: (self) => {
+              const boost = gsap.utils.clamp(1, 7, 1 + Math.abs(self.getVelocity()) / 320);
+              const dir = self.direction || 1;
+              gsap.to([a, b], { timeScale: boost * dir, duration: 0.2, overwrite: 'auto' });
+              gsap.to([a, b], {
+                timeScale: dir,
+                duration: 1.2,
+                delay: 0.25,
+                ease: 'power2.out',
+              });
+            },
+          });
+        }
       });
 
       if (isLoading) return;
@@ -234,7 +236,7 @@ export const AnimatedStats = () => {
       className="relative overflow-hidden bg-exp-sun py-20 text-exp-ink md:py-28"
     >
       <ContourPattern className="text-exp-gold/40" seed={6} rings={12} />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[28rem] w-[58rem] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/45 blur-[120px]" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[28rem] w-[58rem] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/45 blur-[120px] md:block" />
 
       {/* Top velocity-reactive outlined marquee */}
       <div className="pointer-events-none relative mb-12 overflow-hidden md:mb-16">

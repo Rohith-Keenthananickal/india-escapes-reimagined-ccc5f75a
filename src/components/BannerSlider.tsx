@@ -269,23 +269,23 @@ export const BannerSlider = () => {
         };
       });
 
-      // Mobile & Tablet: Stacked vertical scroll reveal + tint morph
+      // Mobile & Tablet: lightweight once-only card reveal (no background repaints on touch scroll)
       mm.add(`${MQ.mobile} and ${MQ.motionOK}`, () => {
-        gsap.utils.toArray<HTMLElement>('.eco-panel').forEach((panel) => {
-          ScrollTrigger.create({
-            trigger: panel,
-            start: 'top 58%',
-            end: 'bottom 58%',
-            onToggle: (self) => self.isActive && tintTo(panel.dataset.tint),
-          });
-
-          gsap.from(panel, {
-            y: 54,
-            opacity: 0,
-            duration: 0.9,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: panel, start: 'top 88%' },
-          });
+        const panels = gsap.utils.toArray<HTMLElement>('.eco-panel');
+        gsap.set(panels, { y: 28, opacity: 0 });
+        ScrollTrigger.batch(panels, {
+          start: 'top 90%',
+          once: true,
+          onEnter: (batch) =>
+            gsap.to(batch, {
+              y: 0,
+              opacity: 1,
+              stagger: 0.08,
+              duration: 0.65,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              overwrite: true,
+            }),
         });
       });
 
@@ -345,8 +345,8 @@ export const BannerSlider = () => {
     >
       <div className="eco-pin relative lg:flex lg:h-screen lg:flex-col lg:justify-center lg:overflow-hidden">
         <ContourPattern className="hidden text-white/[0.06] lg:block" seed={11} rings={12} />
-        <div className="pointer-events-none absolute -left-36 top-16 h-[28rem] w-[28rem] rounded-full bg-exp-teal/25 blur-[130px]" />
-        <div className="pointer-events-none absolute -right-32 bottom-10 h-[26rem] w-[26rem] rounded-full bg-exp-sun/12 blur-[130px]" />
+        <div className="pointer-events-none absolute -left-36 top-16 hidden h-[28rem] w-[28rem] rounded-full bg-exp-teal/25 blur-[130px] md:block" />
+        <div className="pointer-events-none absolute -right-32 bottom-10 hidden h-[26rem] w-[26rem] rounded-full bg-exp-sun/12 blur-[130px] md:block" />
 
         {/* Header + Desktop Scroll Progress + Interactive Chapter Pills */}
         <div className="eco-head relative z-10 mx-auto w-[min(1320px,92%)] pb-6 pt-20 lg:pb-5 lg:pt-28">
@@ -411,7 +411,7 @@ export const BannerSlider = () => {
             <article
               key={slide.id}
               data-tint={slide.tint}
-              className="eco-panel grid w-full items-center gap-7 rounded-[2rem] border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm sm:p-6 lg:h-[min(56vh,540px)] lg:w-[min(1060px,80vw)] lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+              className="eco-panel grid w-full items-center gap-7 rounded-[2rem] border border-white/10 bg-white/[0.04] p-4 sm:p-6 lg:h-[min(56vh,540px)] lg:w-[min(1060px,80vw)] lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:border-0 lg:bg-transparent lg:p-0"
             >
               {/* Photo Frame with Opposing Parallax */}
               <div className="relative h-[54vw] max-h-[420px] overflow-hidden rounded-[1.75rem] bg-black/30 shadow-2xl sm:h-[42vw] lg:h-full lg:max-h-none">

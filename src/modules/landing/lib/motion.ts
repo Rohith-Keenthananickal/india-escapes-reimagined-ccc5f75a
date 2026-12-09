@@ -43,13 +43,21 @@ let lenisInstance: Lenis | null = null;
  */
 export function useLandingSmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia(MQ.reduce).matches) return;
+    const isReduced = window.matchMedia(MQ.reduce).matches;
+    const isTouchOrMobile =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 1024;
+
+    // Native touch momentum scrolling on mobile is compositor-driven; skip Lenis on mobile/touch.
+    if (isReduced || isTouchOrMobile) {
+      const t1 = window.setTimeout(() => ScrollTrigger.refresh(), 500);
+      document.fonts?.ready.then(() => ScrollTrigger.refresh());
+      return () => window.clearTimeout(t1);
+    }
 
     const instance = new Lenis({
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.4,
     });
     lenisInstance = instance;
 
