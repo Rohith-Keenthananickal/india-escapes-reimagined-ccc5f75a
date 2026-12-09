@@ -1,7 +1,11 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 import {
   Search,
   MapPin,
@@ -13,6 +17,7 @@ import {
   TreePalm,
   Building2,
   Loader2,
+  X,
 } from "lucide-react";
 import DateFilter from "@/components/ui/DateFilter";
 import GuestFilter from "@/components/ui/GuestFilter";
@@ -23,6 +28,12 @@ import { GoogleMapsLoader } from "@/components/GoogleMapsLoader";
 interface EnhancedSearchBarProps {
   /** Compact the bar after the page has scrolled (used in sticky header stack). */
   compactOnScroll?: boolean;
+  /** Visual surface variant: light frosted glass (default) or dark-hero glass like ExperienceHero. */
+  variant?: "glass" | "dark-glass";
+  /** Start as transparent dark-glass over Hero and morph via GSAP ScrollTrigger into a compact frosted pill when scrolled past the hero. */
+  adaptiveSticky?: boolean;
+  /** Optional extra classes on the outer shell wrapper. */
+  className?: string;
 }
 
 /** Short display / match token from a place label ("Kochi, Keralam, India" → "Kochi"). */
@@ -66,9 +77,19 @@ const SUGGESTIONS = [
   // ...add more as needed
 ];
 
-export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedSearchBarProps) {
+export default function EnhancedSearchBar({
+  compactOnScroll = false,
+  variant = "glass",
+  adaptiveSticky = false,
+  className = "",
+}: EnhancedSearchBarProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [isDocked, setIsDocked] = useState(false);
+  const [isExpandedInDock, setIsExpandedInDock] = useState(false);
+  const showCollapsedCapsule = adaptiveSticky && isDocked && !isExpandedInDock;
+  const effectiveVariant = adaptiveSticky ? (isDocked ? "glass" : "dark-glass") : variant;
+  const isDark = effectiveVariant === "dark-glass";
 
   const getToday = () => new Date();
   const getTomorrow = () => {
@@ -102,14 +123,146 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
     children: 0,
     rooms: 1,
   });
-  const inputRef = useRef<HTMLInputElement>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isCompact, setIsCompact] = useState(false);
-  const [dropdownStyle, setDropdownStyle] = useState({});
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
 
-  // Compact animation while the sticky header stack stays fixed on scroll
+  // GSAP entrance + ScrollTrigger dock/morph animation (scoped to shellRef)
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // 1. Creative float-in entrance for the search bar and its segments
+        gsap.from(".search-bar-inner", {
+          y: -18,
+          opacity: 0,
+          scale: 0.96,
+          duration: 0.8,
+          ease: "expo.out",
+          clearProps: "transform,opacity",
+        });
+
+        gsap.from(".search-segment", {
+          y: 8,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.055,
+          ease: "power3.out",
+          delay: 0.14,
+          clearProps: "transform,opacity",
+        });
+
+        // 2. ScrollTrigger morph when floating over hero -> compact Dynamic Capsule below navbar
+        if (adaptiveSticky) {
+          ScrollTrigger.create({
+            start: 340,
+            end: "max",
+            onEnter: () => {
+              setIsDocked(true);
+              setIsExpandedInDock(false);
+              setIsCompact(true);
+              requestAnimationFrame(() => {
+                gsap
+                  .timeline()
+                  .fromTo(
+                    ".search-capsule",
+                    { scale: 1.12, y: -6, opacity: 0.7 },
+                    { scale: 1, y: 0, opacity: 1, duration: 0.48, ease: "back.out(1.6)", clearProps: "transform" }
+                  )
+                  .fromTo(
+                    ".search-sheen",
+                    { xPercent: -120, opacity: 0.9 },
+                    { xPercent: 240, opacity: 0, duration: 0.85, ease: "power2.inOut" },
+                    0.06
+                  );
+              });
+            },
+            onLeaveBack: () => {
+              setIsDocked(false);
+              setIsExpandedInDock(false);
+              setIsCompact(false);
+              requestAnimationFrame(() => {
+                gsap.fromTo(
+                  ".search-bar-inner",
+                  { scale: 0.94, y: -6 },
+                  { scale: 1, y: 0, duration: 0.45, ease: "expo.out", clearProps: "transform" }
+                );
+              });
+            },
+          });
+        }
+      });
+
+      // Fallback for reduced motion: still toggle docked surface without motion
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        if (adaptiveSticky) {
+          ScrollTrigger.create({
+            start: 340,
+            end: "max",
+            onEnter: () => {
+              setIsDocked(true);
+              setIsExpandedInDock(false);
+              setIsCompact(true);
+            },
+            onLeaveBack: () => {
+              setIsDocked(false);
+              setIsExpandedInDock(false);
+              setIsCompact(false);
+            },
+          });
+        }
+      });
+    },
+    { scope: shellRef, dependencies: [adaptiveSticky] }
+  );
+
+  // Collapse expanded docked bar on Escape or outside click (when filter modals aren't open)
   useEffect(() => {
-    if (!compactOnScroll) return;
+    if (!isDocked || !isExpandedInDock) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsExpandedInDock(false);
+      }
+    };
+
+    const handlePointerDown = (e: MouseEvent) => {
+      if (showDateFilter || showGuestFilter) return;
+      if (shellRef.current && !shellRef.current.contains(e.target as Node)) {
+        setIsExpandedInDock(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [isDocked, isExpandedInDock, showDateFilter, showGuestFilter]);
+
+  const handleExpandFromCapsule = () => {
+    setIsExpandedInDock(true);
+    requestAnimationFrame(() => {
+      if (!shellRef.current) return;
+      const inner = shellRef.current.querySelector(".search-bar-inner");
+      if (inner) {
+        gsap.fromTo(
+          inner,
+          { scale: 0.9, y: -8, opacity: 0.7 },
+          { scale: 1, y: 0, opacity: 1, duration: 0.42, ease: "back.out(1.5)", clearProps: "transform,opacity" }
+        );
+      }
+    });
+  };
+
+  // Compact animation while the sticky header stack stays fixed on scroll (when not using adaptiveSticky)
+  useEffect(() => {
+    if (!compactOnScroll || adaptiveSticky) return;
 
     const onScroll = () => {
       const next = window.scrollY > 24;
@@ -119,22 +272,20 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [compactOnScroll]);
+  }, [compactOnScroll, adaptiveSticky]);
 
   useEffect(() => {
-    if (!compactOnScroll || !shellRef.current) return;
+    if (!compactOnScroll || adaptiveSticky || !shellRef.current) return;
     const inner = shellRef.current.querySelector(".search-bar-inner");
     if (!inner) return;
 
     gsap.to(inner, {
-      scale: isCompact ? 0.98 : 1,
-      y: isCompact ? 0 : 0,
+      scale: isCompact ? 0.985 : 1,
       duration: 0.28,
       ease: "power2.out",
     });
-  }, [isCompact, compactOnScroll]);
+  }, [isCompact, compactOnScroll, adaptiveSticky]);
   const [selectedPlace, setSelectedPlace] = useState<PlaceDetails | null>(null);
-  const [searchTimeout, setSearchTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
 
   // Google Places hook
   const { predictions, isLoading, error, isInitialized, getPlacePredictions, getPlaceDetails, clearPredictions } = useGooglePlaces();
@@ -145,27 +296,36 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
     setDestination(value);
     setSelectedPlace(null);
 
-    // Clear previous timeout
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
     }
 
-    // Debounce the search
-    const timeout = setTimeout(() => {
+    searchTimeoutRef.current = setTimeout(() => {
       if (value.trim().length >= 2) {
         if (isInitialized) {
           getPlacePredictions(value);
-          setShowSuggestions(true);
-        } else {
-          setShowSuggestions(false);
         }
+        setShowSuggestions(true);
       } else {
         clearPredictions();
-        setShowSuggestions(false);
+        setShowSuggestions(true);
       }
-    }, 300);
+    }, 250);
+  };
 
-    setSearchTimeout(timeout);
+  const handleDestinationFocus = () => {
+    if (destination.trim().length >= 2 && isInitialized) {
+      getPlacePredictions(destination);
+    }
+    setShowSuggestions(true);
+  };
+
+  const handleClearDestination = () => {
+    setDestination("");
+    setSelectedPlace(null);
+    clearPredictions();
+    const activeInput = window.innerWidth >= 768 ? desktopInputRef.current : mobileInputRef.current;
+    activeInput?.focus();
   };
 
   // Handle place selection
@@ -184,9 +344,9 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
     }
   };
 
-  // Hide dropdown on blur, but allow click selection
-  const handleBlur = (e: React.FocusEvent) => {
-    setTimeout(() => setShowSuggestions(false), 100);
+  // Hide dropdown on blur, but allow mousedown selection
+  const handleBlur = () => {
+    setTimeout(() => setShowSuggestions(false), 120);
   };
 
   const handleDateSelect = (dateRange: { from: Date; to: Date }) => {
@@ -235,29 +395,41 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
     return "2 guests";
   };
 
+  const updateDropdownPosition = useCallback(() => {
+    const isMobile = window.innerWidth < 768;
+    const anchorEl = isMobile ? mobileInputRef.current : desktopInputRef.current;
+    if (!anchorEl) return;
+
+    const rect = anchorEl.getBoundingClientRect();
+    setDropdownStyle({
+      position: "absolute",
+      top: rect.bottom + window.scrollY + 10,
+      left: isMobile ? 16 : Math.max(16, rect.left + window.scrollX - 20),
+      width: isMobile ? "calc(100vw - 32px)" : "360px",
+      maxWidth: "420px",
+      zIndex: 1000,
+    });
+  }, []);
+
   useEffect(() => {
-    if (showSuggestions && inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      const isMobile = window.innerWidth < 768;
-      setDropdownStyle({
-        position: "absolute",
-        top: rect.bottom + window.scrollY + 6,
-        left: isMobile ? 16 : rect.left + window.scrollX,
-        width: isMobile ? "calc(100vw - 32px)" : "350px",
-        maxWidth: "420px",
-        zIndex: 1000,
-      });
-    }
-  }, [showSuggestions]);
+    if (!showSuggestions) return;
+    updateDropdownPosition();
+    window.addEventListener("resize", updateDropdownPosition);
+    window.addEventListener("scroll", updateDropdownPosition, { passive: true });
+    return () => {
+      window.removeEventListener("resize", updateDropdownPosition);
+      window.removeEventListener("scroll", updateDropdownPosition);
+    };
+  }, [showSuggestions, updateDropdownPosition]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (searchTimeout) {
-        clearTimeout(searchTimeout);
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
       }
     };
-  }, [searchTimeout]);
+  }, []);
 
   // Keep state synced if URL params change
   useEffect(() => {
@@ -316,51 +488,142 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
     navigate(`/properties?${params.toString()}`);
   };
 
+  // Surface & token classes tuned for light frosted glass vs dark-hero glass (ExperienceHero)
+  const shellSurface = isDark
+    ? "bg-white/[0.08] border border-white/20 text-white backdrop-blur-xl shadow-[0_18px_48px_-14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.22)]"
+    : isDocked
+      ? "bg-white/85 border border-white/90 ring-1 ring-slate-900/[0.08] text-slate-900 backdrop-blur-2xl shadow-[0_14px_40px_-10px_rgba(15,23,42,0.2),inset_0_1px_0_rgba(255,255,255,0.95)]"
+      : "bg-white/55 border border-white/75 ring-1 ring-slate-900/[0.06] text-slate-900 backdrop-blur-xl shadow-[0_12px_36px_-10px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)]";
+
+  const segmentHover = isDark
+    ? "hover:bg-white/[0.1] focus-within:bg-white/[0.12] focus-visible:bg-white/[0.12]"
+    : "hover:bg-white/75 focus-within:bg-white/85 focus-visible:bg-white/85";
+
+  const eyebrowText = isDark ? "text-white/60" : "text-slate-500";
+  const valueText = isDark ? "text-white" : "text-slate-900";
+  const inputText = isDark
+    ? "text-white placeholder:text-white/50"
+    : "text-slate-800 placeholder:text-slate-400";
+  const dividerClass = isDark ? "bg-white/15" : "bg-slate-900/10";
+  const mobileFieldSurface = isDark
+    ? "bg-white/[0.08] border border-white/15 hover:bg-white/[0.12]"
+    : "bg-white/65 border border-white/80 ring-1 ring-slate-900/[0.04] hover:bg-white/85";
+  const focusRing =
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BB0BB] focus-visible:ring-offset-1";
+
   return (
     <div
       ref={shellRef}
+      role="search"
+      aria-label="Search homestays"
       className={`w-full flex justify-center items-center px-3 sm:px-4 transition-[padding] duration-300 ${
-        compactOnScroll
-          ? isCompact
-            ? "py-1.5 sm:py-2"
-            : "py-2.5 sm:py-3"
-          : "my-4 sm:my-8"
-      }`}
+        adaptiveSticky
+          ? isDocked
+            ? "pt-2 pb-1.5"
+            : "pt-3 sm:pt-4 pb-2"
+          : compactOnScroll
+            ? isCompact
+              ? "py-1.5 sm:py-2"
+              : "py-2.5 sm:py-3"
+            : "my-4 sm:my-8"
+      } ${className}`}
     >
       <GoogleMapsLoader>
+        {showCollapsedCapsule ? (
+          /* Collapsed Dynamic Island Capsule (Desktop & Mobile when scrolled past Hero) */
+          <div className="search-capsule relative flex justify-center w-full">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={handleExpandFromCapsule}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleExpandFromCapsule();
+                }
+              }}
+              aria-label="Expand search bar"
+              className={`group relative overflow-hidden flex items-center gap-2 sm:gap-3 rounded-full pl-3.5 sm:pl-4 pr-1.5 py-1.5 cursor-pointer max-w-[calc(100vw-1.5rem)] sm:max-w-lg transition-all duration-300 hover:scale-[1.015] active:scale-[0.985] ${shellSurface} ${focusRing}`}
+            >
+              {/* Diagonal glass sheen sweep */}
+              <div
+                aria-hidden="true"
+                className="search-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent -skew-x-12 opacity-0"
+              />
+
+              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-[#2BB0BB]/12 text-[#1A8491] shrink-0">
+                <MapPin className="w-3.5 h-3.5" />
+              </span>
+
+              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 text-xs sm:text-sm">
+                <span className="font-semibold text-slate-900 truncate max-w-[110px] sm:max-w-[160px]">
+                  {destination.trim() || "Anywhere"}
+                </span>
+                <span className="text-slate-300 shrink-0" aria-hidden="true">•</span>
+                <span className="font-medium text-slate-600 truncate shrink-0">
+                  {checkIn ? format(checkIn, "MMM d") : "Add"}
+                  {checkOut ? `–${format(checkOut, "d")}` : ""}
+                </span>
+                <span className="hidden min-[380px]:inline text-slate-300 shrink-0" aria-hidden="true">•</span>
+                <span className="hidden min-[380px]:inline font-medium text-slate-600 truncate shrink-0">
+                  {getGuestDisplayText()}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSearch();
+                }}
+                aria-label="Search homestays"
+                className={`ml-0.5 sm:ml-1 shrink-0 h-8 w-8 rounded-full bg-gradient-to-br from-[#2BB0BB] to-[#1A8491] hover:from-[#26a0ab] hover:to-[#167480] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(43,176,187,0.6)] transition-transform duration-200 group-hover:scale-105 active:scale-95 ${focusRing}`}
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="search-bar-inner relative w-full max-w-4xl origin-top will-change-transform">
           {/* Mobile Search Card (< 768px) */}
           <div
-            className={`flex md:hidden flex-col bg-white rounded-3xl border border-gray-150 w-full space-y-2.5 transition-all duration-300 ${
-              isCompact ? "shadow-md p-2.5" : "shadow-xl p-3"
+            className={`flex md:hidden flex-col rounded-3xl w-full space-y-2.5 transition-all duration-300 ${shellSurface} ${
+              isCompact ? "p-2.5" : "p-3"
             }`}
           >
             {/* Destination Input Row */}
-            <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-gray-50 rounded-2xl border border-gray-200/80">
-              <Search className="w-4 h-4 text-[#2BB0BB] shrink-0" />
+            <div
+              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl transition-colors duration-200 ${mobileFieldSurface}`}
+            >
+              <Search className={`w-4 h-4 shrink-0 ${isDark ? "text-[#FFD26E]" : "text-[#2BB0BB]"}`} />
               <input
-                ref={inputRef}
+                ref={mobileInputRef}
                 placeholder="Where to? (e.g. Munnar, Alleppey)"
+                aria-label="Search destinations"
                 value={destination}
                 onChange={handleDestinationChange}
-                onFocus={() => {
-                  if (destination.trim().length >= 2) {
-                    if (isInitialized) {
-                      getPlacePredictions(destination);
-                      setShowSuggestions(true);
-                    } else {
-                      setShowSuggestions(false);
-                    }
-                  }
-                }}
+                onFocus={handleDestinationFocus}
                 onBlur={handleBlur}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     handleSearch();
                   }
                 }}
-                className="bg-transparent outline-none text-sm text-gray-800 placeholder-gray-500 font-medium w-full"
+                className={`bg-transparent outline-none text-sm font-medium w-full ${inputText}`}
               />
+              {destination && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleClearDestination}
+                  aria-label="Clear destination"
+                  className={`rounded-full p-1 transition-colors ${
+                    isDark ? "text-white/60 hover:bg-white/10 hover:text-white" : "text-slate-400 hover:bg-slate-900/5 hover:text-slate-700"
+                  }`}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
             {/* Dates & Guests Compact Selector Row */}
@@ -368,13 +631,15 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
               <button
                 type="button"
                 onClick={handleCheckInClick}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/80 text-left hover:bg-gray-100 transition-colors"
+                className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-left transition-all duration-200 active:scale-[0.98] ${mobileFieldSurface} ${focusRing}`}
               >
-                <Calendar className="w-3.5 h-3.5 text-[#1A8491] shrink-0" />
+                <Calendar className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-[#FFD26E]" : "text-[#1A8491]"}`} />
                 <div className="overflow-hidden">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Dates</div>
-                  <div className="text-xs font-semibold text-gray-800 truncate">
-                    {checkIn ? format(checkIn, "MMM d") : "Add dates"} - {checkOut ? format(checkOut, "MMM d") : ""}
+                  <div className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${eyebrowText}`}>
+                    Dates
+                  </div>
+                  <div className={`text-xs font-semibold truncate ${valueText}`}>
+                    {checkIn ? format(checkIn, "MMM d") : "Add dates"} – {checkOut ? format(checkOut, "MMM d") : ""}
                   </div>
                 </div>
               </button>
@@ -382,12 +647,14 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
               <button
                 type="button"
                 onClick={handleGuestClick}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/80 text-left hover:bg-gray-100 transition-colors"
+                className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-left transition-all duration-200 active:scale-[0.98] ${mobileFieldSurface} ${focusRing}`}
               >
-                <Users className="w-3.5 h-3.5 text-[#1A8491] shrink-0" />
+                <Users className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-[#FFD26E]" : "text-[#1A8491]"}`} />
                 <div className="overflow-hidden">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Guests</div>
-                  <div className="text-xs font-semibold text-gray-800 truncate">
+                  <div className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${eyebrowText}`}>
+                    Guests
+                  </div>
+                  <div className={`text-xs font-semibold truncate ${valueText}`}>
                     {getGuestDisplayText()}
                   </div>
                 </div>
@@ -398,7 +665,7 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
             <button
               type="button"
               onClick={handleSearch}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#2BB0BB] to-[#1A8491] text-white font-bold text-sm shadow-md active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+              className={`w-full py-3 rounded-2xl bg-gradient-to-r from-[#2BB0BB] to-[#1A8491] hover:from-[#26a0ab] hover:to-[#167480] text-white font-semibold text-sm shadow-[0_8px_24px_-6px_rgba(43,176,187,0.55)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 ${focusRing}`}
             >
               <Search className="w-4 h-4" />
               <span>Search Homestays</span>
@@ -407,201 +674,239 @@ export default function EnhancedSearchBar({ compactOnScroll = false }: EnhancedS
 
           {/* Desktop Search Pill (>= 768px) */}
           <div
-            className={`hidden md:flex items-center bg-white rounded-full px-2 py-0 border-0 transition-all duration-300 ${
-              isCompact
-                ? "shadow-lg min-h-[56px] ring-1 ring-gray-200/70"
-                : "shadow-2xl min-h-[72px]"
+            className={`relative overflow-hidden hidden md:flex items-center rounded-full p-1.5 transition-all duration-300 ${shellSurface} ${
+              isCompact ? "min-h-[56px]" : "min-h-[68px]"
             }`}
           >
+            {/* Diagonal glass sheen sweep triggered by GSAP ScrollTrigger on dock */}
+            <div
+              aria-hidden="true"
+              className="search-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent -skew-x-12 opacity-0"
+            />
+
             {/* Where */}
-            <div className="flex flex-col justify-center px-6 py-2">
-              <span className="text-sm font-bold text-gray-900">Where</span>
-              <input
-                placeholder="Search destinations"
-                value={destination}
-                onChange={handleDestinationChange}
-                onFocus={() => {
-                  if (destination.trim().length >= 2) {
-                    if (isInitialized) {
-                      getPlacePredictions(destination);
-                      setShowSuggestions(true);
-                            } else {
-          setShowSuggestions(false);
-        }
-                  }
-                }}
-                onBlur={handleBlur}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleSearch();
-                  }
-                }}
-                className="bg-transparent outline-none text-base text-gray-700 placeholder-gray-500 font-normal mt-0.5"
-                style={{ minWidth: 0 }}
-              />
-              {/* {selectedPlace && (
-                <div className="text-xs text-green-600 mt-1 flex items-center gap-1">
-                  <MapPin className="w-3 h-3" />
-                  <span>
-                    {selectedPlace.geometry.location.lat.toFixed(4)}, {selectedPlace.geometry.location.lng.toFixed(4)}
-                  </span>
+            <div
+              className={`search-segment relative flex-[1.4] min-w-0 flex flex-col justify-center rounded-full px-5 ${
+                isCompact ? "py-1.5" : "py-2"
+              } transition-colors duration-200 ${segmentHover}`}
+            >
+              <label
+                htmlFor="enhanced-search-where"
+                className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${eyebrowText}`}
+              >
+                Where
+              </label>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <input
+                  id="enhanced-search-where"
+                  ref={desktopInputRef}
+                  placeholder="Search destinations"
+                  value={destination}
+                  onChange={handleDestinationChange}
+                  onFocus={handleDestinationFocus}
+                  onBlur={handleBlur}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      handleSearch();
+                    }
+                  }}
+                  className={`bg-transparent outline-none text-sm lg:text-[15px] font-medium w-full min-w-0 truncate ${inputText}`}
+                />
+                {destination && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={handleClearDestination}
+                    aria-label="Clear destination"
+                    className={`rounded-full p-1 shrink-0 transition-colors ${
+                      isDark
+                        ? "text-white/60 hover:bg-white/15 hover:text-white"
+                        : "text-slate-400 hover:bg-slate-900/5 hover:text-slate-700"
+                    }`}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div className={`hidden md:block h-7 w-px mx-1 shrink-0 ${dividerClass}`} />
+
+            {/* Check-in */}
+            <button
+              type="button"
+              onClick={handleCheckInClick}
+              aria-label="Select check-in date"
+              className={`search-segment flex-1 min-w-0 flex flex-col justify-center text-left rounded-full px-5 ${
+                isCompact ? "py-1.5" : "py-2"
+              } cursor-pointer transition-all duration-200 active:scale-[0.98] ${segmentHover} ${focusRing}`}
+            >
+              <span className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${eyebrowText}`}>
+                Check in
+              </span>
+              <span className={`text-sm lg:text-[15px] font-semibold mt-0.5 truncate ${valueText}`}>
+                {checkIn ? format(checkIn, "MMM d") : format(getToday(), "MMM d")}
+              </span>
+            </button>
+
+            {/* Divider */}
+            <div className={`hidden md:block h-7 w-px mx-1 shrink-0 ${dividerClass}`} />
+
+            {/* Check-out */}
+            <button
+              type="button"
+              onClick={handleCheckOutClick}
+              aria-label="Select check-out date"
+              className={`search-segment flex-1 min-w-0 flex flex-col justify-center text-left rounded-full px-5 ${
+                isCompact ? "py-1.5" : "py-2"
+              } cursor-pointer transition-all duration-200 active:scale-[0.98] ${segmentHover} ${focusRing}`}
+            >
+              <span className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${eyebrowText}`}>
+                Check out
+              </span>
+              <span className={`text-sm lg:text-[15px] font-semibold mt-0.5 truncate ${valueText}`}>
+                {checkOut ? format(checkOut, "MMM d") : format(getTomorrow(), "MMM d")}
+              </span>
+            </button>
+
+            {/* Divider */}
+            <div className={`hidden md:block h-7 w-px mx-1 shrink-0 ${dividerClass}`} />
+
+            {/* Who */}
+            <button
+              type="button"
+              onClick={handleGuestClick}
+              aria-label="Select number of guests"
+              className={`search-segment flex-1 min-w-0 flex flex-col justify-center text-left rounded-full px-5 ${
+                isCompact ? "py-1.5" : "py-2"
+              } cursor-pointer transition-all duration-200 active:scale-[0.98] ${segmentHover} ${focusRing}`}
+            >
+              <span className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${eyebrowText}`}>
+                Who
+              </span>
+              <span className={`text-sm lg:text-[15px] font-semibold mt-0.5 truncate ${valueText}`}>
+                {getGuestDisplayText()}
+              </span>
+            </button>
+
+            {/* Inline Search CTA Button */}
+            <button
+              type="button"
+              onClick={handleSearch}
+              aria-label="Search homestays"
+              className={`search-segment ml-1.5 shrink-0 bg-gradient-to-br from-[#2BB0BB] to-[#1A8491] hover:from-[#26a0ab] hover:to-[#167480] text-white rounded-full flex items-center justify-center gap-2 font-semibold shadow-[0_8px_22px_-4px_rgba(43,176,187,0.55)] ring-1 ring-white/40 transition-all duration-200 hover:scale-[1.03] active:scale-95 ${focusRing} ${
+                isCompact ? "h-11 w-11" : "h-12 px-5"
+              }`}
+            >
+              <Search className="w-4 h-4 shrink-0" />
+              {!isCompact && <span className="text-sm hidden lg:inline">Search</span>}
+            </button>
+          </div>
+
+          {/* Portal-based suggestions dropdown */}
+          {showSuggestions &&
+            createPortal(
+              <div
+                style={dropdownStyle}
+                className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] max-h-90 overflow-y-auto border border-white/80 ring-1 ring-slate-900/[0.06]"
+              >
+                <div className="px-5 py-3 border-b border-slate-900/[0.06] text-[11px] uppercase tracking-[0.14em] text-slate-500 font-semibold">
+                  {isLoading ? "Searching..." : "Suggested destinations"}
                 </div>
-              )} */}
-            {/* Portal-based dropdown rendering */}
-            {showSuggestions &&
-              createPortal(
-                <div
-                  style={dropdownStyle}
-                  className="bg-white rounded-2xl shadow-2xl max-h-90 overflow-y-auto border border-gray-100"
-                >
-                  <div className="px-5 py-3 border-b text-xs text-gray-500 font-semibold">
-                    {isLoading ? "Searching..." : "Suggested destinations"}
-                  </div>
-                  <ul>
-                    {isLoading ? (
-                      <li className="flex items-center justify-center px-5 py-4">
-                        <Loader2 className="w-5 h-5 animate-spin text-[#2BB0BB]" />
-                        <span className="ml-2 text-sm text-gray-600">Searching destinations...</span>
+                <ul className="py-1">
+                  {isLoading ? (
+                    <li className="flex items-center justify-center px-5 py-4">
+                      <Loader2 className="w-5 h-5 animate-spin text-[#2BB0BB]" />
+                      <span className="ml-2 text-sm text-slate-600">Searching destinations...</span>
+                    </li>
+                  ) : predictions.length > 0 ? (
+                    predictions.map((prediction) => (
+                      <li
+                        key={prediction.place_id}
+                        className="flex items-center gap-3 mx-1.5 px-3.5 py-2.5 rounded-xl cursor-pointer hover:bg-slate-900/[0.04] transition-colors"
+                        onMouseDown={() => handlePlaceSelect(prediction)}
+                      >
+                        <MapPin className="text-[#2BB0BB] w-5 h-5 shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-slate-900 truncate">
+                            {prediction.structured_formatting.main_text}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {prediction.structured_formatting.secondary_text}
+                          </div>
+                        </div>
                       </li>
-                    ) : predictions.length > 0 ? (
-                      predictions.map((prediction, idx) => (
-                        <li
-                          key={prediction.place_id}
-                          className="flex items-center gap-3 px-5 py-3 cursor-pointer hover:bg-gray-100 transition"
-                          onMouseDown={() => handlePlaceSelect(prediction)}
-                        >
-                          <MapPin className="text-[#2BB0BB] w-5 h-5" />
-                          <div className="flex-1">
-                            <div className="font-medium text-gray-900">
-                              {prediction.structured_formatting.main_text}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              {prediction.structured_formatting.secondary_text}
-                            </div>
+                    ))
+                  ) : error ? (
+                    <li className="px-5 py-4 text-sm text-red-500 text-center">
+                      <div>API Error: {error}</div>
+                      <div className="text-xs text-slate-400 mt-1">
+                        {!isInitialized ? "Google Places API is still loading..." : "Please check your Google Maps API configuration"}
+                      </div>
+                    </li>
+                  ) : !isInitialized && destination.trim().length >= 2 ? (
+                    <li className="px-5 py-4 text-sm text-slate-500 text-center">
+                      <div className="flex items-center justify-center">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#2BB0BB] mr-2" />
+                        <span>Initializing Google Places...</span>
+                      </div>
+                    </li>
+                  ) : destination.trim().length >= 2 ? (
+                    <li className="px-5 py-4 text-sm text-slate-500 text-center">
+                      <div>No destinations found</div>
+                      <div className="text-xs text-slate-400 mt-1">
+                        Try a different search term or check your internet connection
+                      </div>
+                    </li>
+                  ) : (
+                    SUGGESTIONS.map((s, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-center gap-3 mx-1.5 px-3.5 py-2.5 rounded-xl cursor-pointer hover:bg-slate-900/[0.04] transition-colors"
+                        onMouseDown={() => {
+                          setSelectedPlace(null);
+                          setDestination(toPlaceToken(s.title));
+                          setShowSuggestions(false);
+                        }}
+                      >
+                        <span className="shrink-0">{s.icon}</span>
+                        <div className="min-w-0">
+                          <div className="font-medium text-slate-900 truncate">
+                            {s.title}
                           </div>
-                        </li>
-                      ))
-                                         ) : error ? (
-                       <li className="px-5 py-4 text-sm text-red-500 text-center">
-                         <div>API Error: {error}</div>
-                         <div className="text-xs text-gray-400 mt-1">
-                           {!isInitialized ? 'Google Places API is still loading...' : 'Please check your Google Maps API configuration'}
-                         </div>
-                       </li>
-                     ) : !isInitialized ? (
-                       <li className="px-5 py-4 text-sm text-gray-500 text-center">
-                         <div className="flex items-center justify-center">
-                           <Loader2 className="w-4 h-4 animate-spin text-[#2BB0BB] mr-2" />
-                           <span>Initializing Google Places...</span>
-                         </div>
-                       </li>
-                     ) : destination.trim().length >= 2 ? (
-                       <li className="px-5 py-4 text-sm text-gray-500 text-center">
-                         <div>No destinations found</div>
-                         <div className="text-xs text-gray-400 mt-1">
-                           Try a different search term or check your internet connection
-                         </div>
-                       </li>
-                     ) : (
-                      SUGGESTIONS.map((s, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-center gap-3 px-5 py-3 cursor-pointer hover:bg-gray-100 transition"
-                          onMouseDown={() => {
-                            setSelectedPlace(null);
-                            setDestination(toPlaceToken(s.title));
-                          }}
-                        >
-                          <span>{s.icon}</span>
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {s.title}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              {s.subtitle}
-                            </div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {s.subtitle}
                           </div>
-                        </li>
-                      ))
-                    )}
-                  </ul>
-                </div>,
-                document.body
-              )}
-          </div>
-
-          {/* Divider */}
-          <div className="hidden md:block h-10 w-px bg-gray-200 mx-2" />
-
-          {/* Check-in */}
-          <div
-            className="flex flex-col justify-center px-6 py-2 cursor-pointer hover:bg-gray-50 rounded-lg transition-colors"
-            onClick={handleCheckInClick}
-          >
-            <span className="text-sm font-bold text-gray-900">Check in</span>
-            <div className="bg-transparent outline-none text-base text-gray-700 placeholder-gray-500 font-normal mt-0.5">
-              {checkIn ? format(checkIn, "MMM d") : format(getToday(), "MMM d")}
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="hidden md:block h-10 w-px bg-gray-200 mx-2" />
-
-          {/* Check-out */}
-          <div
-            className="flex flex-col justify-center px-6 py-2 cursor-pointer hover:bg-gray-50 rounded-lg transition-colors"
-            onClick={handleCheckOutClick}
-          >
-            <span className="text-sm font-bold text-gray-900">Check out</span>
-            <div className="bg-transparent outline-none text-base text-gray-700 placeholder-gray-500 font-normal mt-0.5">
-              {checkOut ? format(checkOut, "MMM d") : format(getTomorrow(), "MMM d")}
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="hidden md:block h-10 w-px bg-gray-200 mx-2" />
-
-          {/* Who */}
-          <div
-            className="flex flex-col justify-center px-6 pr-20 py-2 cursor-pointer hover:bg-gray-50 rounded-lg transition-colors"
-            onClick={handleGuestClick}
-          >
-            <span className="text-sm font-bold text-gray-900">Who</span>
-            <div className="bg-transparent outline-none text-base text-gray-700 placeholder-gray-500 font-normal mt-0.5">
-              {getGuestDisplayText()}
-            </div>
-          </div>
-
-          {/* Floating Search Button */}
-          <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 bg-[#2BB0BB] hover:bg-[#1A8491] text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg border-4 border-white focus:outline-none transition-all duration-300 hover:scale-105"
-            style={{ boxShadow: "0 4px 24px 0 rgba(43, 176, 187, 0.25)" }}
-            aria-label="Search"
-            onClick={handleSearch}
-          >
-            <Search className="w-6 h-6" />
-          </button>
+                        </div>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </div>,
+              document.body
+            )}
         </div>
-      </div>
+        )}
 
-      {/* Date Filter Modal */}
-      <DateFilter
-        isOpen={showDateFilter}
-        onClose={() => setShowDateFilter(false)}
-        onSelectDates={handleDateSelect}
-        initialDateRange={{ from: checkIn, to: checkOut }}
-        currentDateRange={
-          checkIn && checkOut ? { from: checkIn, to: checkOut } : undefined
-        }
-      />
+        {/* Date Filter Modal */}
+        <DateFilter
+          isOpen={showDateFilter}
+          onClose={() => setShowDateFilter(false)}
+          onSelectDates={handleDateSelect}
+          initialDateRange={{ from: checkIn, to: checkOut }}
+          currentDateRange={
+            checkIn && checkOut ? { from: checkIn, to: checkOut } : undefined
+          }
+        />
 
-      {/* Guest Filter Modal */}
-      <GuestFilter
-        isOpen={showGuestFilter}
-        onClose={() => setShowGuestFilter(false)}
-        guestCount={guestCount}
-        onGuestChange={handleGuestChange}
-      />
+        {/* Guest Filter Modal */}
+        <GuestFilter
+          isOpen={showGuestFilter}
+          onClose={() => setShowGuestFilter(false)}
+          guestCount={guestCount}
+          onGuestChange={handleGuestChange}
+        />
       </GoogleMapsLoader>
     </div>
   );

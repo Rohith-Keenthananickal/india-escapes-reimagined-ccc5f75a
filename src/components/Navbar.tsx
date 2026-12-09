@@ -107,7 +107,11 @@ const Navbar = ({ sticky = true }: NavbarProps) => {
 
   return (
     <nav
-      className={`${sticky ? "sticky top-0 z-50 border-b shadow-sm" : "relative z-10 border-b-0 shadow-none"} bg-white`}
+      className={`transition-colors duration-300 ${
+        sticky
+          ? "sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-xl shadow-[0_4px_24px_-8px_rgba(15,23,42,0.08)]"
+          : "relative z-10 border-b-0 shadow-none bg-transparent"
+      }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="relative flex justify-between items-center h-16 gap-1.5">

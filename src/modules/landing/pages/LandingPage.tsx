@@ -119,12 +119,15 @@ export const LandingPage = () => {
       ref={pageRef}
       className="min-h-screen bg-gray-50 flex flex-col selection:bg-[#2BB0BB] selection:text-white w-full max-w-full overflow-x-clip"
     >
-      <LaunchCountdownStrip />
 
-      {/* Navbar + search stick together for the whole landing scroll */}
-      <div className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-sm">
-        <Navbar sticky={false} />
-        <EnhancedSearchBar compactOnScroll />
+      <LaunchCountdownStrip />
+      <Navbar />
+
+      {/* Sticky 0-height overlay: zero white gap above Hero, floats over Hero and collapses into a compact capsule on scroll */}
+      <div className="sticky top-16 z-40 h-0 overflow-visible pointer-events-none">
+        <div className="pointer-events-auto">
+          <EnhancedSearchBar adaptiveSticky />
+        </div>
       </div>
 
       <HeroSection />

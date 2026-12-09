@@ -123,7 +123,7 @@ export const HeroSection = () => {
 
   return (
     <div ref={containerRef} className="relative w-full overflow-hidden">
-      <div className="relative min-h-[520px] sm:min-h-[600px] lg:min-h-[680px] overflow-hidden flex items-center justify-center">
+      <div className="relative min-h-[560px] sm:min-h-[640px] lg:min-h-[700px] overflow-hidden flex flex-col">
         <div ref={bgImageRef} className="absolute inset-0 -top-12 -bottom-12 w-full h-[120%]">
           {HERO_IMAGES.map((img, idx) => (
             <img
@@ -141,9 +141,9 @@ export const HeroSection = () => {
           ))}
         </div>
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/55 to-black/35 z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/55 to-black/40 z-10" />
 
-        <div className="relative z-20 flex flex-col items-center justify-center px-4 sm:px-6 text-center max-w-4xl mx-auto py-10 sm:py-16">
+        <div className="relative z-20 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 text-center max-w-4xl mx-auto pt-48 pb-10 sm:pt-52 md:pt-28 sm:pb-14">
           <div
             ref={pillRef}
             className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[11px] sm:text-xs font-semibold mb-4 sm:mb-6 shadow-xl max-w-full"
